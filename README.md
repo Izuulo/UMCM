@@ -7,6 +7,7 @@
   <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric-DBD0B4?style=for-the-badge">
   <img alt="Requires MaLiLib" src="https://img.shields.io/badge/Requires-MaLiLib-5FD35F?style=for-the-badge">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge"></a>
+  <a href="https://github.com/Izuulo/UMCM/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/Izuulo/UMCM?style=for-the-badge&label=Download&color=2F81F7"></a>
 </p>
 
 <p align="center">
