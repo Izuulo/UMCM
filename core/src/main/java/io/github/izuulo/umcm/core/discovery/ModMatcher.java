@@ -19,7 +19,7 @@ import java.util.Set;
 public final class ModMatcher
 {
 	/** Ids that never own config files through name matching. */
-	private static final Set<String> IGNORED_IDS = Set.of("minecraft", "java", "fabricloader", "mixinextras", "umcm");
+	private static final Set<String> IGNORED_IDS = Set.of("minecraft", "java", "fabricloader", "mixinextras");
 	private static final int MIN_KEY_LENGTH = 3;
 
 	private final Map<String, String> keyToModId = new HashMap<>();

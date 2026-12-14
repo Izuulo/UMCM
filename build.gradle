@@ -25,6 +25,16 @@ repositories {
 	}
 }
 
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "umcm-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true // Agrees to the Minecraft EULA for the automated test client.
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -35,9 +45,13 @@ dependencies {
 	implementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
 	compileOnly "com.terraformersmc:modmenu:${project.mod_menu_version}"
 
-	// Client game tests (dev/test only, never shipped in the mod jar).
-	testImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Dev/test only, never dependencies of the shipped mod:
+	// real MaLiLib mods to exercise the live-reload adapter, and Fabric API for client game tests.
+	localRuntime("fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}") { transitive = false }
+	localRuntime("fi.dy.masa.tweakeroo:tweakeroo-fabric-${project.minecraft_version}:${project.tweakeroo_version}") { transitive = false }
+	gametestImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
+
 
 processResources {
 	def version = project.version
@@ -58,9 +72,24 @@ java {
 }
 
 // Ship :core's classes inside the mod jar (it has no runtime deps beyond what Minecraft provides).
+// evaluationDependsOn makes :core's sourceSets exist here; without it Groovy silently resolves the
+// root project's sourceSets instead and the jar ships without the engine.
+evaluationDependsOn(':core')
 jar {
-	dependsOn ':core:jar'
 	from(project(':core').sourceSets.main.output)
 }
 
 tasks.named('check') { dependsOn ':core:test' }
+
+// Guard against shipping a jar without the engine (see docs/ARCHITECTURE.md, "Findings").
+tasks.register('verifyJarContents') {
+	dependsOn tasks.named('jar')
+	def jarFile = tasks.named('jar').flatMap { it.archiveFile }
+	doLast {
+		def names = new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { z -> z.entries().collect { it.name } }
+		['io/github/izuulo/umcm/core/Umcm.class', 'umcm/rules.json', 'fabric.mod.json'].each { required ->
+			if (!names.contains(required)) throw new GradleException("Mod jar is missing ${required}")
+		}
+	}
+}
+tasks.named('check') { dependsOn 'verifyJarContents' }

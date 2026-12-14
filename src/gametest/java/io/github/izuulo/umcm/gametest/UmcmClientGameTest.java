@@ -1,0 +1,273 @@
+package io.github.izuulo.umcm.gametest;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
+import fi.dy.masa.malilib.config.ConfigManager;
+import fi.dy.masa.malilib.config.IConfigHandler;
+import io.github.izuulo.umcm.UmcmService;
+import io.github.izuulo.umcm.core.Umcm;
+import io.github.izuulo.umcm.core.apply.Verification;
+import io.github.izuulo.umcm.core.export.ExportOptions;
+import io.github.izuulo.umcm.core.export.ExportResult;
+import io.github.izuulo.umcm.core.importing.ImportOptions;
+import io.github.izuulo.umcm.core.importing.ImportPlan;
+import io.github.izuulo.umcm.core.report.EntryResult;
+import io.github.izuulo.umcm.core.report.ImportReport;
+import io.github.izuulo.umcm.core.report.Outcome;
+import io.github.izuulo.umcm.core.util.Json;
+import io.github.izuulo.umcm.gui.GuiCompatibility;
+import io.github.izuulo.umcm.gui.GuiExport;
+import io.github.izuulo.umcm.gui.GuiImportBrowser;
+import io.github.izuulo.umcm.gui.GuiImportPreview;
+import io.github.izuulo.umcm.gui.GuiMainMenu;
+import io.github.izuulo.umcm.gui.GuiManage;
+import io.github.izuulo.umcm.gui.GuiReport;
+import io.github.izuulo.umcm.gui.GuiSettings;
+import io.github.izuulo.umcm.mixin.ConfigManagerAccessor;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.sounds.SoundSource;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * End-to-end check in the real 26.4 client, with real Litematica + Tweakeroo (MaLiLib) installed:
+ * export → change settings → import → assert the running game and Tweakeroo actually hold the imported values,
+ * including after a world join/leave (when MaLiLib re-saves every config from memory).
+ * Screenshots of every UMCM screen are written to the run directory for visual review.
+ */
+@SuppressWarnings("UnstableApiUsage")
+public class UmcmClientGameTest implements FabricClientGameTest
+{
+	private final List<String> log = new ArrayList<>();
+
+	@Override
+	public void runTest(ClientGameTestContext ctx)
+	{
+		ctx.waitForScreen(TitleScreen.class);
+		try
+		{
+			this.run(ctx);
+			this.log.add("RESULT: PASS");
+		}
+		catch (Error | RuntimeException t)
+		{
+			this.log.add("RESULT: FAIL " + t);
+			throw t;
+		}
+		catch (Exception e)
+		{
+			this.log.add("RESULT: FAIL " + e);
+			throw new RuntimeException(e);
+		}
+		finally
+		{
+			this.writeLog();
+		}
+	}
+
+	private void run(ClientGameTestContext ctx) throws Exception
+	{
+		// ---- 1. Establish a known "source" state and export it ----
+		String[] tweakKey = new String[1];
+		Path exportFile = ctx.computeOnClient(mc -> {
+			mc.options.renderDistance().set(10);
+			mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.5);
+			mc.options.keyJump.setKey(InputConstants.getKey("key.keyboard.space"));
+			KeyMapping.resetMapping();
+			mc.options.save();
+
+			IConfigHandler tweakeroo = handler("tweakeroo");
+			tweakeroo.save();
+			JsonObject root = readJson("config/tweakeroo.json");
+			JsonObject generic = root.getAsJsonObject("Generic");
+			for (Map.Entry<String, JsonElement> e : generic.entrySet())
+			{
+				if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isBoolean())
+				{
+					tweakKey[0] = e.getKey();
+					break;
+				}
+			}
+			check(tweakKey[0] != null, "found a boolean Tweakeroo option");
+			generic.addProperty(tweakKey[0], true);
+			writeJson("config/tweakeroo.json", root);
+			tweakeroo.load();
+			this.log.add("Tweakeroo option under test: Generic." + tweakKey[0]);
+
+			Umcm umcm = UmcmService.create();
+			ExportResult r = umcm.export(umcm.discover(), ExportOptions.defaults("gametest-source"));
+			this.log.add("Exported " + r.manifest().entries().size() + " entries to " + r.file().getFileName()
+				+ "; excluded " + r.excluded().size());
+			check(r.manifest().entries().stream().anyMatch(e -> e.path().equals("options.txt")), "options.txt exported");
+			check(r.manifest().entries().stream().anyMatch(e -> e.path().equals("config/tweakeroo.json") && "malilib".equals(e.adapter())),
+				"tweakeroo.json exported through the MaLiLib adapter");
+			return r.file();
+		});
+
+		// ---- 2. Diverge from the exported state ----
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(4);
+			mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(1.0);
+			mc.options.keyJump.setKey(InputConstants.getKey("key.keyboard.j"));
+			KeyMapping.resetMapping();
+			mc.options.save();
+			JsonObject root = readJson("config/tweakeroo.json");
+			root.getAsJsonObject("Generic").addProperty(tweakKey[0], false);
+			writeJson("config/tweakeroo.json", root);
+			handler("tweakeroo").load();
+		});
+
+		// ---- 3. Screenshots of every screen ----
+		ctx.setScreen(GuiMainMenu::new);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-01-main-menu");
+		ctx.setScreen(GuiExport::new);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-02-export");
+		ctx.setScreen(GuiImportBrowser::new);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-03-import-browser");
+		ctx.setScreen(() -> GuiImportPreview.open(exportFile, new GuiImportBrowser()));
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-04-import-preview");
+		ctx.setScreen(GuiCompatibility::new);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-05-compatibility");
+		ctx.setScreen(GuiSettings::new);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-06-settings");
+
+		// ---- 4. Import and check the running game ----
+		ImportReport report = ctx.computeOnClient(mc -> {
+			Umcm umcm = UmcmService.create();
+			ImportPlan plan = umcm.plan(umcm.read(exportFile), ImportOptions.defaults());
+			return umcm.execute(plan, 10);
+		});
+		ctx.waitTicks(5);
+		this.log.add("Import status: " + report.status + " " + report.counts());
+		for (EntryResult e : report.entries)
+		{
+			for (Verification v : e.verifications)
+			{
+				if (v.status() != Verification.Status.VERIFIED) this.log.add("  " + v.status() + " " + e.path + " " + (v.key() == null ? "" : v.key() + " ") + v.message());
+			}
+		}
+
+		ctx.runOnClient(mc -> {
+			check(mc.options.renderDistance().get() == 10, "renderDistance live = 10 (was " + mc.options.renderDistance().get() + ")");
+			check(Math.abs(mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).get() - 0.5) < 1e-6, "master volume live = 0.5");
+			check(mc.options.keyJump.saveString().equals("key.keyboard.space"), "jump key live = space (was " + mc.options.keyJump.saveString() + ")");
+			check(tweakerooValue(tweakKey[0]), "Tweakeroo Generic." + tweakKey[0] + " live = true");
+		});
+		check(entry(report, "options.txt").outcome == Outcome.APPLIED, "options.txt applied live");
+		check(entry(report, "config/tweakeroo.json").outcome == Outcome.APPLIED, "tweakeroo.json applied live");
+		check(entry(report, "config/tweakeroo.json").verifications.stream().allMatch(v -> v.status() == Verification.Status.VERIFIED),
+			"tweakeroo.json verified");
+		for (String key : List.of("renderDistance", "soundCategory_master", "key_key.jump"))
+		{
+			check(entry(report, "options.txt").verifications.stream().noneMatch(v -> key.equals(v.key())), key + " verified (no mismatch reported)");
+		}
+
+		ctx.setScreen(() -> new GuiReport(report));
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-07-report");
+		ctx.setScreen(GuiManage::new);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("umcm-08-manage");
+		ctx.setScreen(() -> null);
+
+		// ---- 5. World join/leave: MaLiLib reloads on join and re-saves on exit; the import must survive ----
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create())
+		{
+			// waitForChunksRender() times out under MoltenVK on macOS; joining + a few seconds of ticks is enough here.
+			ctx.waitTicks(100);
+			ctx.setScreen(GuiMainMenu::new);
+			ctx.waitTicks(3);
+			ctx.takeScreenshot("umcm-09-in-world");
+			ctx.setScreen(() -> null);
+			ctx.runOnClient(mc -> check(tweakerooValue(tweakKey[0]), "Tweakeroo value still true after world join"));
+		}
+		ctx.runOnClient(mc -> {
+			JsonObject root = readJson("config/tweakeroo.json");
+			check(root.getAsJsonObject("Generic").get(tweakKey[0]).getAsBoolean(), "tweakeroo.json still true after world exit save");
+			check(mc.options.renderDistance().get() == 10, "renderDistance still 10 after world");
+		});
+	}
+
+	private static EntryResult entry(ImportReport r, String path)
+	{
+		return r.entries.stream().filter(e -> path.equals(e.path)).findFirst()
+			.orElseThrow(() -> new AssertionError("no report entry for " + path));
+	}
+
+	private static IConfigHandler handler(String modId)
+	{
+		IConfigHandler h = ((ConfigManagerAccessor) ConfigManager.getInstance()).umcm$getConfigHandlers().get(modId);
+		check(h != null, "MaLiLib handler for " + modId);
+		return h;
+	}
+
+	/** The in-memory value, as Tweakeroo itself serializes it. */
+	private static boolean tweakerooValue(String key)
+	{
+		handler("tweakeroo").save();
+		return readJson("config/tweakeroo.json").getAsJsonObject("Generic").get(key).getAsBoolean();
+	}
+
+	private static Path game(String rel)
+	{
+		return FabricLoader.getInstance().getGameDir().resolve(rel);
+	}
+
+	private static JsonObject readJson(String rel)
+	{
+		try
+		{
+			return JsonParser.parseString(Files.readString(game(rel), StandardCharsets.UTF_8)).getAsJsonObject();
+		}
+		catch (Exception e)
+		{
+			throw new AssertionError("cannot read " + rel, e);
+		}
+	}
+
+	private static void writeJson(String rel, JsonObject o)
+	{
+		try
+		{
+			Files.writeString(game(rel), Json.GSON.toJson(o), StandardCharsets.UTF_8);
+		}
+		catch (Exception e)
+		{
+			throw new AssertionError("cannot write " + rel, e);
+		}
+	}
+
+	private static void check(boolean ok, String what)
+	{
+		if (!ok) throw new AssertionError("FAILED: " + what);
+	}
+
+	private void writeLog()
+	{
+		try
+		{
+			Files.writeString(game("umcm-gametest-result.txt"), String.join("\n", this.log) + "\n", StandardCharsets.UTF_8);
+		}
+		catch (Exception ignored)
+		{
+		}
+	}
+}

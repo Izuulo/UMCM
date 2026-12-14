@@ -176,3 +176,25 @@ read → validate → plan → (user review) → backup → apply → reload/ver
 | Secrets leaking into shared exports | sensitive-name rules; excluded files listed in the export report |
 | Wrong attribution | attribution source shown; files still transfer; mod-declared paths override heuristics |
 | Newer → older Minecraft | detected and warned; unknown vanilla keys are ignored by the game |
+
+## Findings during implementation
+
+- **Mod keybinds live in `options.txt`.** Keybinds registered through vanilla `KeyMapping` (including Fabric
+  API's key binding helper) are saved as `key_key.<mod>.<name>`. They transfer with the vanilla settings.
+  If the destination lacks the mod, the binding is reported as *not recognized* rather than silently dropped.
+  MaLiLib hotkeys are separate and live in each mod's `config/<modid>.json`.
+- **Verification semantics** (what each status really proves):
+  - Vanilla `VERIFIED`: after `Options.load()`, the game re-serialized its in-memory state and the key
+    has exactly the imported value. `ADJUSTED`: the game clamped or rejected it (e.g. a render distance
+    above this machine's maximum, or a resource pack that is not installed). `NOT_RECOGNIZED`: this
+    version or mod set has no such option.
+  - MaLiLib `VERIFIED`: after `handler.load()`, the mod's own `save()` output is semantically equal (JSON)
+    to the imported file, i.e. every value is active in memory.
+  - Next-launch files `VERIFIED`: once the game has fully started, the file is byte-identical or
+    JSON-identical to what was written before mods loaded. The mod loaded it without rejecting anything it
+    would have re-saved. `ADJUSTED`: the mod rewrote it (migration, normalization, or rejected values).
+    This is the strongest check possible for a mod without an API. Mods that only save on exit are only
+    checked at startup.
+- **Gradle:** `project(':core').sourceSets` in the root script silently resolved the root project's own
+  source sets until `evaluationDependsOn(':core')` was added. The jar now contains the engine, and this is
+  checked when building.

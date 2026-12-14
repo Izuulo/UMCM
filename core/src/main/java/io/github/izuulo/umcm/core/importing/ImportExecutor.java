@@ -83,7 +83,7 @@ public final class ImportExecutor
 		{
 			ExportEntry e = pe.entry();
 			EntryResult r = new EntryResult(e.id(), e.path(), e.owner(), pe.adapterId(), null, pe.reason());
-			r.notes.addAll(pe.warnings());
+			r.warnings.addAll(pe.warnings());
 			report.entries.add(r);
 			switch (pe.action())
 			{
@@ -240,7 +240,7 @@ public final class ImportExecutor
 			{
 				try
 				{
-					g.getKey().afterLiveWrite(List.of(), instance);
+					g.getKey().afterLiveWrite(g.getValue(), instance);
 				}
 				catch (Exception ignored)
 				{
