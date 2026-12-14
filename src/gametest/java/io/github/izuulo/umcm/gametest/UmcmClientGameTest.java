@@ -192,6 +192,8 @@ public class UmcmClientGameTest implements FabricClientGameTest
 		ctx.getInput().resizeWindow(1920, 1080);
 		ctx.waitTicks(5);
 		int originalScale = ctx.computeOnClient(mc -> mc.options.guiScale().get());
+		// Neutral, path-free value so the screenshots can be published.
+		ctx.runOnClient(mc -> io.github.izuulo.umcm.config.UmcmConfigs.Generic.EXPORT_DIRECTORY.setValueFromString("~/Documents/Minecraft Setups"));
 		for (int scale : new int[] {2, 3, 0})
 		{
 			ctx.runOnClient(mc -> mc.options.guiScale().set(scale));
@@ -200,6 +202,7 @@ public class UmcmClientGameTest implements FabricClientGameTest
 			for (var shot : List.<Map.Entry<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>>>of(
 				Map.entry("main-menu", GuiMainMenu::new),
 				Map.entry("export", GuiExport::new),
+				Map.entry("import", GuiImportBrowser::new),
 				Map.entry("import-preview", () -> GuiImportPreview.open(exportFile, new GuiImportBrowser())),
 				Map.entry("report", () -> new GuiReport(report)),
 				Map.entry("compatibility", GuiCompatibility::new),
@@ -220,7 +223,10 @@ public class UmcmClientGameTest implements FabricClientGameTest
 			}
 			this.log.add("GUI scale " + tag + ": all UMCM screens follow the scaled window size");
 		}
-		ctx.runOnClient(mc -> mc.options.guiScale().set(originalScale));
+		ctx.runOnClient(mc -> {
+			mc.options.guiScale().set(originalScale);
+			io.github.izuulo.umcm.config.UmcmConfigs.Generic.EXPORT_DIRECTORY.setValueFromString("");
+		});
 		ctx.setScreen(() -> null);
 
 		// ---- 5. World join/leave: MaLiLib reloads on join and re-saves on exit; the import must survive ----

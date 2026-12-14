@@ -35,6 +35,12 @@ public class GuiReport extends GuiRowListBase
 			this.showAll = !this.showAll;
 			this.requestRefresh();
 		});
+		if ("pending_restart".equals(this.report.status))
+		{
+			x = this.addBottomButton(x, "umcm.gui.button.quit_game", true, () -> GuiDetails.confirm(this,
+				"Quit Minecraft now?\nStart it again to finish the import.", () -> net.minecraft.client.Minecraft.getInstance().stop()),
+				"Close Minecraft; start it again to finish the import");
+		}
 		x = this.addBottomButton(x, "umcm.gui.button.manage", true, () -> {
 			GuiManage gui = new GuiManage();
 			gui.setParent(new GuiMainMenu());

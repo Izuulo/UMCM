@@ -77,6 +77,7 @@ java {
 evaluationDependsOn(':core')
 jar {
 	from(project(':core').sourceSets.main.output)
+	from('LICENSE') { rename { "${it}_umcm" } }
 }
 
 tasks.named('check') { dependsOn ':core:test' }

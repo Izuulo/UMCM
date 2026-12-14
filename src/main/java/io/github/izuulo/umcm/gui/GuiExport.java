@@ -35,20 +35,55 @@ public class GuiExport extends GuiRowListBase
 	private final Set<Category> categories = EnumSet.noneOf(Category.class);
 	private final Set<String> excluded = new HashSet<>();
 	private boolean showExcluded = true;
+	/** The file written by the last successful export in this screen (for "Show in Folder"). */
+	private java.nio.file.Path lastExport;
 
 	public GuiExport()
 	{
-		super(56);
+		super(LIST_Y);
 		this.title = StringUtils.translate("umcm.gui.title.export");
+		String saved = UmcmConfigs.Generic.EXPORT_DIRECTORY.getStringValue().trim();
+		this.saveDir = saved.isEmpty() ? "" : saved;
 		for (Category c : Category.values()) if (c.defaultIncluded()) this.categories.add(c);
 		if (UmcmConfigs.Generic.EXPORT_SERVER_LIST.getBooleanValue()) this.categories.add(Category.SERVER_LIST);
 		this.rediscover();
 	}
 
+	private static final int LIST_Y = 80;
+	/** Folder typed/picked by the user; empty means the default umcm/exports. */
+	private String saveDir = "";
+
 	@Override
 	protected int getListY()
 	{
-		return 56;
+		return LIST_Y;
+	}
+
+	/** The folder the next export goes to. Relative paths are resolved against the game directory. */
+	private java.nio.file.Path exportDir()
+	{
+		String s = this.saveDir.trim();
+		if (s.isEmpty() || this.umcm == null) return new io.github.izuulo.umcm.core.UmcmPaths(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()).exports();
+		if (s.startsWith("~")) s = System.getProperty("user.home") + s.substring(1);
+		java.nio.file.Path p = java.nio.file.Path.of(s);
+		return p.isAbsolute() ? p.normalize() : this.umcm.paths().gameDir().resolve(p).normalize();
+	}
+
+	private void setSaveDir(java.nio.file.Path dir)
+	{
+		this.saveDir = dir.toAbsolutePath().normalize().toString();
+		this.requestRefresh();
+	}
+
+	private int smallButton(int x, int y, String key, String hover, Runnable action)
+	{
+		String text = StringUtils.translate(key);
+		int w = this.getStringWidth(text) + 12;
+		this.addButton(new fi.dy.masa.malilib.gui.button.ButtonGeneric(x, y, w, 18, text, hover), (b, m) -> {
+			action.run();
+			return true;
+		});
+		return x + w + 3;
 	}
 
 	private void rediscover()
@@ -71,10 +106,12 @@ public class GuiExport extends GuiRowListBase
 	public void initGui()
 	{
 		super.initGui();
-		int x = 12, y = 30;
-		String label = StringUtils.translate("umcm.gui.label.export_name");
-		this.addLabel(x, y + 5, this.getStringWidth(label), 12, COLOR_WHITE, label);
-		x += this.getStringWidth(label) + 6;
+		String nameLabel = StringUtils.translate("umcm.gui.label.export_name");
+		String dirLabel = StringUtils.translate("umcm.gui.label.export_folder");
+		int labelW = Math.max(this.getStringWidth(nameLabel), this.getStringWidth(dirLabel)) + 6;
+		int x = 12 + labelW, y = 30;
+
+		this.addLabel(12, y + 5, labelW, 12, COLOR_WHITE, nameLabel);
 		GuiTextFieldGeneric field = new GuiTextFieldGeneric(x, y + 2, 220, 16, this.font);
 		field.setMaxLength(80);
 		field.setValue(this.name);
@@ -83,8 +120,41 @@ public class GuiExport extends GuiRowListBase
 			return true;
 		});
 
+		// Save-to row: path field + OS folder picker + quick picks
+		y = 54;
+		this.addLabel(12, y + 5, labelW, 12, COLOR_WHITE, dirLabel);
+		int buttonsW = 0;
+		for (String k : new String[] {"umcm.gui.button.browse", "umcm.gui.button.folder_exports", "umcm.gui.button.folder_downloads", "umcm.gui.button.folder_desktop"})
+		{
+			buttonsW += this.getStringWidth(StringUtils.translate(k)) + 15;
+		}
+		int fieldW = Math.max(120, this.getScreenWidth() - x - buttonsW - 16);
+		GuiTextFieldGeneric dirField = new GuiTextFieldGeneric(x, y + 2, fieldW, 16, this.font);
+		dirField.setMaxLength(1024);
+		dirField.setValue(this.saveDir.isEmpty() ? this.exportDir().toString() : this.saveDir);
+		this.addTextField(dirField, f -> {
+			this.saveDir = f.getValue();
+			return true;
+		});
+		int bx2 = x + fieldW + 6;
+		bx2 = this.smallButton(bx2, y + 1, "umcm.gui.button.browse", "Choose a folder with your system's file browser",
+			() -> SystemFiles.chooseFolder("Where should UMCM save the export?", this.exportDir(), this::setSaveDir,
+				() -> this.addGuiMessage(Message.MessageType.WARNING, 8000, "No folder picker available on this system. Type or paste the folder path instead.")));
+		bx2 = this.smallButton(bx2, y + 1, "umcm.gui.button.folder_exports", ".minecraft/umcm/exports (the default)", () -> {
+			this.saveDir = "";
+			this.requestRefresh();
+		});
+		bx2 = this.smallButton(bx2, y + 1, "umcm.gui.button.folder_downloads", SystemFiles.downloads().toString(), () -> this.setSaveDir(SystemFiles.downloads()));
+		this.smallButton(bx2, y + 1, "umcm.gui.button.folder_desktop", SystemFiles.desktop().toString(), () -> this.setSaveDir(SystemFiles.desktop()));
+
 		int bx = 12;
-		bx = this.addBottomButton(bx, "umcm.gui.button.do_export", this.discovery != null, this::doExport);
+		bx = this.addBottomButton(bx, "umcm.gui.button.do_export", this.discovery != null, this::doExport, "Write the selected items into one .umcm file");
+		if (this.lastExport != null)
+		{
+			java.nio.file.Path file = this.lastExport;
+			bx = this.addBottomButton(bx, "umcm.gui.button.show_in_folder", true, () -> SystemFiles.revealFile(file),
+				"Open the folder containing " + file.getFileName() + ", e.g. to send it to a friend");
+		}
 		bx = this.addBottomButton(bx, "umcm.gui.button.refresh", true, () -> {
 			this.rediscover();
 			this.requestRefresh();
@@ -93,7 +163,8 @@ public class GuiExport extends GuiRowListBase
 			this.showExcluded = !this.showExcluded;
 			this.requestRefresh();
 		});
-		bx = this.addBottomButton(bx, "umcm.gui.button.open_folder", true, () -> Folders.open(this.umcm.paths().exports()));
+		bx = this.addBottomButton(bx, "umcm.gui.button.open_export_folder", true, () -> SystemFiles.openFolder(this.exportDir()),
+			"Open the folder exports are saved to");
 		this.addBottomButton(bx, "umcm.gui.button.back", true, this::back);
 	}
 
@@ -108,6 +179,13 @@ public class GuiExport extends GuiRowListBase
 		}
 		if (this.discovery == null) return rows;
 
+		if (this.lastExport != null)
+		{
+			java.nio.file.Path file = this.lastExport;
+			rows.add(Row.action(0, color(TXT_GREEN, "Exported: " + file.getFileName()), color(TXT_AQUA, "click to show in folder"), file,
+				() -> SystemFiles.revealFile(file), List.of(file.toString(), "Copy this file to the other instance's umcm/exports folder,",
+					"or anywhere on that computer (e.g. Downloads), then use Import Configuration there.")));
+		}
 		long selected = this.discovery.entries().stream().filter(this::isIncluded).count();
 		rows.add(Row.header(color(TXT_AQUA, "Will export " + selected + " of " + this.discovery.entries().size() + " detected item(s)"),
 			this.discovery.instance().mods().size() + " mods installed"));
@@ -157,9 +235,15 @@ public class GuiExport extends GuiRowListBase
 	{
 		try
 		{
-			ExportResult r = this.umcm.export(this.discovery, new ExportOptions(this.name, this.categories, this.excluded));
-			this.addGuiMessage(Message.MessageType.SUCCESS, 10000, "Exported " + r.manifest().entries().size() + " item(s) to " + r.file().getFileName()
-				+ " (umcm/exports)");
+			java.nio.file.Path dir = this.exportDir();
+			java.nio.file.Files.createDirectories(dir);
+			ExportResult r = this.umcm.export(this.discovery, new ExportOptions(this.name, this.categories, this.excluded), dir);
+			// Remember the folder for next time (empty = default).
+			UmcmConfigs.Generic.EXPORT_DIRECTORY.setValueFromString(this.saveDir.trim().isEmpty() ? "" : dir.toString());
+			new UmcmConfigs().save();
+			this.lastExport = r.file();
+			this.requestRefresh();
+			this.addGuiMessage(Message.MessageType.SUCCESS, 10000, "Exported " + r.manifest().entries().size() + " item(s) to " + r.file());
 			if (!r.failed().isEmpty())
 			{
 				this.addGuiMessage(Message.MessageType.WARNING, 15000, r.failed().size() + " item(s) could not be read: "

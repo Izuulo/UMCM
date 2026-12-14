@@ -10,13 +10,19 @@ import io.github.izuulo.umcm.core.apply.PendingStore;
 import io.github.izuulo.umcm.core.report.ImportReport;
 import net.fabricmc.loader.api.FabricLoader;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** Entry screen, laid out like Litematica's main menu: one column of equally wide menu buttons. */
+/**
+ * Entry screen, laid out like Litematica's main menu: a column of menu buttons on the left and a second
+ * column of shortcuts (here: the folders UMCM uses) on the right.
+ */
 public class GuiMainMenu extends GuiBase
 {
+	private final UmcmPaths paths = new UmcmPaths(FabricLoader.getInstance().getGameDir());
 	private final List<String> status = new ArrayList<>();
 
 	public GuiMainMenu()
@@ -42,14 +48,33 @@ public class GuiMainMenu extends GuiBase
 		}
 	}
 
+	private enum FolderEntry
+	{
+		EXPORTS("umcm.gui.button.open_exports_folder", UmcmPaths::exports),
+		BACKUPS("umcm.gui.button.open_backups_folder", UmcmPaths::backups),
+		ROOT("umcm.gui.button.open_umcm_folder", UmcmPaths::root),
+		CONFIG("umcm.gui.button.open_config_folder", p -> p.gameDir().resolve("config"));
+
+		final String key;
+		final Function<UmcmPaths, Path> dir;
+
+		FolderEntry(String key, Function<UmcmPaths, Path> dir)
+		{
+			this.key = key;
+			this.dir = dir;
+		}
+	}
+
 	@Override
 	public void initGui()
 	{
 		super.initGui();
 		int width = 0;
 		for (Entry e : Entry.values()) width = Math.max(width, this.getStringWidth(StringUtils.translate(e.key)) + 30);
+		int width2 = 0;
+		for (FolderEntry f : FolderEntry.values()) width2 = Math.max(width2, this.getStringWidth(StringUtils.translate(f.key)) + 20);
 
-		int x = 12, y = 30;
+		int x = 12, y = 44;
 		for (Entry e : Entry.values())
 		{
 			ButtonGeneric b = new ButtonGeneric(x, y, width, 20, StringUtils.translate(e.key), StringUtils.translate(e.key + ".hover"));
@@ -61,30 +86,42 @@ public class GuiMainMenu extends GuiBase
 			});
 			y += e == Entry.IMPORT || e == Entry.COMPATIBILITY ? 32 : 22;
 		}
+
+		x += width + 20;
+		y = 44;
+		for (FolderEntry f : FolderEntry.values())
+		{
+			Path dir = f.dir.apply(this.paths);
+			ButtonGeneric b = new ButtonGeneric(x, y, width2, 20, StringUtils.translate(f.key), dir.toString());
+			this.addButton(b, (btn, mouse) -> {
+				SystemFiles.openFolder(dir);
+				return true;
+			});
+			y += 22;
+		}
 		this.refreshStatus();
 	}
 
 	private void refreshStatus()
 	{
 		this.status.clear();
-		UmcmPaths paths = new UmcmPaths(FabricLoader.getInstance().getGameDir());
 		try
 		{
-			new PendingStore(paths).read().ifPresent(p ->
-				this.status.add(TXT_GOLD + "A pending import ('" + p.label() + "') will be applied when the game restarts." + TXT_RST));
-			ImportReport.latest(paths).ifPresent(r -> this.status.add(TXT_GRAY + "Last " + r.kind + ": '" + r.sourceName + "' — "
+			new PendingStore(this.paths).read().ifPresent(p ->
+				this.status.add(TXT_GOLD + "An import ('" + p.label() + "') will finish the next time you start the game." + TXT_RST));
+			ImportReport.latest(this.paths).ifPresent(r -> this.status.add(TXT_GRAY + "Last " + r.kind + ": '" + r.sourceName + "' - "
 				+ GuiReport.statusText(r.status) + TXT_GRAY + " (" + r.createdAt.replace('T', ' ').replaceAll("\\..*|Z", "") + " UTC)" + TXT_RST));
 		}
 		catch (Exception e)
 		{
 			this.status.add(TXT_RED + "Could not read UMCM state: " + e.getMessage() + TXT_RST);
 		}
-		this.status.add(TXT_DARK_GRAY + "Data folder: " + paths.root() + TXT_RST);
 	}
 
 	@Override
 	protected void drawContents(GuiContext ctx)
 	{
+		this.drawString(ctx, StringUtils.translate("umcm.gui.label.main_intro"), 12, 28, 0xFFB0B0B0);
 		int y = this.getScreenHeight() - 12 - this.status.size() * 11;
 		for (String s : this.status)
 		{

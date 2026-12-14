@@ -9,6 +9,7 @@ import fi.dy.masa.malilib.config.IConfigHandler;
 import fi.dy.masa.malilib.config.options.ConfigBoolean;
 import fi.dy.masa.malilib.config.options.ConfigHotkey;
 import fi.dy.masa.malilib.config.options.ConfigInteger;
+import fi.dy.masa.malilib.config.options.ConfigString;
 import fi.dy.masa.malilib.hotkeys.IHotkey;
 import fi.dy.masa.malilib.util.FileUtils;
 import fi.dy.masa.malilib.util.data.json.JsonUtils;
@@ -33,11 +34,13 @@ public class UmcmConfigs implements IConfigHandler
 			"Pre-select the multiplayer server list (servers.dat) when exporting").apply(GENERIC_KEY);
 		public static final ConfigBoolean IMPORT_MACHINE_SPECIFIC = new ConfigBoolean("importMachineSpecificByDefault", false,
 			"Pre-select hardware-specific vanilla settings (fullscreen, resolution, sound device, graphics backend) when importing").apply(GENERIC_KEY);
+		public static final ConfigString EXPORT_DIRECTORY = new ConfigString("exportDirectory", "",
+			"Folder new exports are saved to. Empty = .minecraft/umcm/exports").apply(GENERIC_KEY);
 		public static final ConfigBoolean SHOW_STARTUP_REPORT = new ConfigBoolean("showStartupReport", true,
 			"Show a message after an import that was completed during game startup").apply(GENERIC_KEY);
 
 		public static final List<IHotkey> HOTKEYS = ImmutableList.of(OPEN_GUI);
-		public static final List<IConfigBase> OPTIONS = ImmutableList.of(OPEN_GUI, BACKUP_RETENTION, EXPORT_SERVER_LIST,
+		public static final List<IConfigBase> OPTIONS = ImmutableList.of(OPEN_GUI, BACKUP_RETENTION, EXPORT_DIRECTORY, EXPORT_SERVER_LIST,
 			IMPORT_MACHINE_SPECIFIC, SHOW_STARTUP_REPORT);
 	}
 

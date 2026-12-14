@@ -5,7 +5,12 @@
 	"name": "Universal Minecraft Configuration Manager",
 	"description": "Export an entire instance's vanilla and mod settings into one portable file, and import it into another instance.",
 	"authors": ["Izuulo"],
-	"license": "All-Rights-Reserved",
+	"contact": {
+		"homepage": "https://github.com/Izuulo/UMCM",
+		"sources": "https://github.com/Izuulo/UMCM",
+		"issues": "https://github.com/Izuulo/UMCM/issues"
+	},
+	"license": "MIT",
 	"environment": "client",
 	"entrypoints": {
 		"preLaunch": ["io.github.izuulo.umcm.UmcmPreLaunch"],

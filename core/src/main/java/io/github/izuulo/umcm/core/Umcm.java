@@ -78,7 +78,13 @@ public final class Umcm
 
 	public ExportResult export(DiscoveryResult discovery, ExportOptions options) throws IOException
 	{
-		return Exporter.export(discovery, this.adapters, options, this.paths.exports(), this.generator);
+		return this.export(discovery, options, this.paths.exports());
+	}
+
+	/** Exports into any folder (created if missing). Existing files are never overwritten. */
+	public ExportResult export(DiscoveryResult discovery, ExportOptions options, Path directory) throws IOException
+	{
+		return Exporter.export(discovery, this.adapters, options, directory, this.generator);
 	}
 
 	public UmcmArchive read(Path file) throws IOException, UmcmFormatException
