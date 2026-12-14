@@ -1,0 +1,20 @@
+{
+	"_comment": "File classification rules for discovery. Paths are relative to the game dir, '/' separated, matched case-insensitively. Most compatibility fixes should be a change here, not code.",
+	"maxFileSizeBytes": 4194304,
+	"sensitive": {
+		"nameContains": ["secret", "token", "password", "passwd", "credential", "apikey", "api_key", "api-key", "privatekey", "private_key", "session", "oauth", "cookie"],
+		"globs": ["**/*.key", "**/*.pem", "**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.kdbx", "**/.env"]
+	},
+	"cache": {
+		"segmentContains": ["cache"],
+		"segments": ["tmp", "temp", "logs", "log", "backup", "backups", "crash-reports", "jcef", ".git"],
+		"extensions": [".log", ".lock", ".tmp", ".bak", ".old", ".pid", ".umcm-tmp", ".swp"],
+		"globs": []
+	},
+	"machineSpecific": {
+		"globs": ["**/*fingerprint*", "config/sodium-fingerprint.json"]
+	},
+	"worldData": {
+		"globs": ["config/jei/world/**", "config/inventoryprofilesnext/*/**", "config/**/*_dim_*", "config/xaero*/**/world*/**"]
+	}
+}
