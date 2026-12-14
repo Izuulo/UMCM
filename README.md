@@ -37,14 +37,14 @@
 
    | Minecraft | UMCM jar | MaLiLib version | Java |
    |---|---|---|---|
-   | 1.21.11 | `umcm-fabric-…+1.21.11.jar` | 0.27.x | 21 |
-   | 26.1 / 26.1.1 / 26.1.2 | `umcm-fabric-…+26.1.2.jar` | 0.28.x | 25 |
-   | 26.2 | `umcm-fabric-…+26.2.jar` | 0.29.x | 25 |
-   | 26.3 | `umcm-fabric-…+26.3.jar` | 0.30.x | 25 |
-   | 26.4 | `umcm-fabric-…+26.4.jar` | 0.31.x | 25 |
+   | 1.21.11 | `umcm-fabric-0.1.0+1.21.11.jar` | 0.27.x | 21 |
+   | 26.1 / 26.1.1 / 26.1.2 | `umcm-fabric-0.1.0+26.1.2.jar` | 0.28.x | 25 |
+   | 26.2 | `umcm-fabric-0.1.0+26.2.jar` | 0.29.x | 25 |
+   | 26.3 | `umcm-fabric-0.1.0+26.3.jar` | 0.30.x | 25 |
+   | 26.4 | `umcm-fabric-0.1.0+26.4.jar` | 0.31.x | 25 |
 
 2. Put two jars in your `mods` folder:
-   - the **UMCM** jar for your Minecraft version (no release is published yet, so [build it](#for-developers)),
+   - the **UMCM** jar for your Minecraft version, from the [latest release](https://github.com/Izuulo/UMCM/releases/latest),
    - **[MaLiLib](https://modrinth.com/mod/malilib)** for the same Minecraft version. It's the UI library UMCM's menus are built with.
 3. Start the game and press **U + C** to open UMCM. It's also available from Mod Menu and MaLiLib's config menu.
    The hotkey can be changed in UMCM's Settings.
