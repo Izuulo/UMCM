@@ -45,6 +45,8 @@ The file classification and attribution rules are tested against file names obse
   - export → diverge → import: render distance, master volume, jump key and a Tweakeroo option (`Generic.accuratePlacementProtocol`)
     are asserted on the **live** game/mod objects after import; vanilla and Tweakeroo entries report `APPLIED` + verified;
   - a singleplayer world join/leave (MaLiLib reloads on join and re-saves every config on exit) does not undo the import;
+  - **GUI Scale:** at 1920×1080 with GUI Scale 2, 3 and Auto, every UMCM screen is asserted to use the game's
+    scale factor and to lay itself out for the scaled window size (like every vanilla/MaLiLib screen);
   - screenshots of all screens: `build/run/clientGameTest/screenshots/` (main menu, export, import browser, preview,
     compatibility, settings, report, manage, in-world).
 

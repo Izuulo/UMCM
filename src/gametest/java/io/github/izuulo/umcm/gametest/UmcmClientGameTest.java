@@ -188,6 +188,41 @@ public class UmcmClientGameTest implements FabricClientGameTest
 		ctx.takeScreenshot("umcm-08-manage");
 		ctx.setScreen(() -> null);
 
+		// ---- 4b. GUI Scale: UMCM screens must follow the vanilla "GUI Scale" option like every other screen ----
+		ctx.getInput().resizeWindow(1920, 1080);
+		ctx.waitTicks(5);
+		int originalScale = ctx.computeOnClient(mc -> mc.options.guiScale().get());
+		for (int scale : new int[] {2, 3, 0})
+		{
+			ctx.runOnClient(mc -> mc.options.guiScale().set(scale));
+			ctx.waitTicks(3);
+			String tag = scale == 0 ? "auto" : String.valueOf(scale);
+			for (var shot : List.<Map.Entry<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>>>of(
+				Map.entry("main-menu", GuiMainMenu::new),
+				Map.entry("export", GuiExport::new),
+				Map.entry("import-preview", () -> GuiImportPreview.open(exportFile, new GuiImportBrowser())),
+				Map.entry("report", () -> new GuiReport(report)),
+				Map.entry("compatibility", GuiCompatibility::new),
+				Map.entry("manage", GuiManage::new)))
+			{
+				ctx.setScreen(shot.getValue());
+				ctx.waitTicks(3);
+				ctx.runOnClient(mc -> {
+					var window = mc.getWindow();
+					var screen = mc.gui.screen();
+					int expected = scale == 0 ? window.calculateScale(0, mc.isEnforceUnicode()) : scale;
+					check(window.getGuiScale() == expected, "GUI scale " + tag + " in effect for " + shot.getKey() + " (got " + window.getGuiScale() + ")");
+					check(screen.width == window.getGuiScaledWidth() && screen.height == window.getGuiScaledHeight(),
+						shot.getKey() + " laid out for the scaled size " + window.getGuiScaledWidth() + "x" + window.getGuiScaledHeight()
+							+ " (screen is " + screen.width + "x" + screen.height + ")");
+				});
+				ctx.takeScreenshot("scale-" + tag + "-" + shot.getKey());
+			}
+			this.log.add("GUI scale " + tag + ": all UMCM screens follow the scaled window size");
+		}
+		ctx.runOnClient(mc -> mc.options.guiScale().set(originalScale));
+		ctx.setScreen(() -> null);
+
 		// ---- 5. World join/leave: MaLiLib reloads on join and re-saves on exit; the import must survive ----
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create())
 		{
