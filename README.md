@@ -1,60 +1,117 @@
-# UMCM: Universal Minecraft Configuration Manager
+<p align="center">
+  <img src="docs/images/banner.svg" alt="UMCM: Universal Minecraft Configuration Manager" width="100%">
+</p>
 
-A client-side Fabric mod that exports an entire Minecraft instance's configuration (vanilla options,
-keybinds and mod configs) into **one portable `.umcm` file**, and imports it into another instance with a
-preview, a compatibility report, automatic backups, rollback, and verification that settings actually took
-effect.
+<p align="center">
+  <img alt="Minecraft 26.4" src="https://img.shields.io/badge/Minecraft-26.4-62B47A?style=for-the-badge">
+  <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric-DBD0B4?style=for-the-badge">
+  <img alt="Java 25" src="https://img.shields.io/badge/Java-25-E76F00?style=for-the-badge">
+  <img alt="Requires MaLiLib" src="https://img.shields.io/badge/Requires-MaLiLib_0.31-5FD35F?style=for-the-badge">
+  <img alt="Status" src="https://img.shields.io/badge/Status-Early_development-F0B429?style=for-the-badge">
+</p>
 
-- **Target:** Minecraft 26.4 · Fabric Loader ≥ 0.20.1 · Java 25
-- **Requires:** [MaLiLib](https://modrinth.com/mod/malilib) 0.31.x, the GUI framework of Litematica and Tweakeroo.
-  UMCM uses it directly, so the menus look and behave like theirs.
+<p align="center">
+  <b>Set up a new Minecraft instance in one click.</b><br>
+  Export every vanilla option, keybind and mod config into a single <code>.umcm</code> file, then import it anywhere,<br>
+  with a preview, automatic backups, and a check that every setting actually took effect.
+</p>
 
-## Workflow
+<p align="center">
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-features">Features</a> ·
+  <a href="#-screenshots">Screenshots</a> ·
+  <a href="#-whats-transferred">What's transferred</a> ·
+  <a href="#-for-mod-authors">For mod authors</a> ·
+  <a href="#-building">Building</a>
+</p>
 
-**Instance A:** press **U + C** (or open it from Mod Menu or MaLiLib's config menu) → *Export Configuration* →
-name it → *Export*. The file lands in `.minecraft/umcm/exports/`.
+---
 
-**Instance B:** install UMCM + MaLiLib → copy the file into `umcm/exports/` (or drag & drop it onto the
-Import screen) → *Import Configuration* → review the preview → *Import…* → confirm.
+## ✨ How it works
 
-- Vanilla settings and MaLiLib-based mods (Litematica, Tweakeroo, MiniHUD, …) are applied **immediately**
-  and verified against the running game.
-- Other mods only read their config at startup, and many overwrite their files on exit. Their files are
-  applied **at the very start of the next launch**, before mods load, and checked again once the game is up.
-  The UI says when a restart is needed.
+| | Instance A | | Instance B |
+|:-:|:--|:-:|:--|
+| 1 | Press **U + C** | 1 | Install UMCM + MaLiLib |
+| 2 | **Export Configuration** | 2 | Drop the file into `umcm/exports/` (or drag & drop it onto the Import screen) |
+| 3 | Name it → **Export** | 3 | **Import Configuration** → review the preview |
+| | ➜ `umcm/exports/My setup.umcm` | 4 | **Import…** → confirm. Done ✅ |
 
-## What is (and isn't) transferred
+Vanilla settings and MaLiLib mods (Litematica, Tweakeroo, MiniHUD, …) apply **instantly**. Most other mods only
+read their config at startup, so UMCM applies their files **at the very start of the next launch**, before
+they load. The import screen tells you when a restart is needed.
 
-| Transferred by default | Optional (off by default) | Never exported |
+## 🧩 Features
+
+- **One portable file.** A ZIP containing a readable JSON manifest and your config files, copied byte-for-byte (JSON, JSON5, TOML, properties, cfg, ini, …).
+- **Works with almost any mod.** Configs are found automatically and matched to the mods that own them. No per-mod support is needed.
+- **Vanilla too.** Video, audio, controls, **all keybinds (mod keybinds included)**, chat, accessibility, language, resource pack selection.
+- **Preview before anything changes.** You see what applies now, what needs a restart, what is skipped and why, missing mods, and version mismatches.
+- **Pick what to import.** By category, by vanilla setting group, or file by file.
+- **Safe by design.**
+  - 🛟 Automatic backup before every import, restorable in one click.
+  - ↩️ Transactional: if anything fails, *everything* is rolled back, even after a crash.
+  - 🔒 Files that look like secrets, account data and caches are **never** exported.
+  - 🧪 Corrupted, tampered or malicious files are rejected before a single byte is written.
+- **Honest results.** UMCM checks what the game and the mods actually hold after the import. A setting that was clamped, rejected or isn't recognized is reported. "File written" is never counted as success.
+- **Feels native.** Built with MaLiLib, the same GUI toolkit as Litematica and Tweakeroo.
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/images/export.png" alt="Export screen"><br><sub><b>Export:</b> everything detected, grouped and attributed to its mod</sub></td>
+    <td><img src="docs/images/import-preview.png" alt="Import preview"><br><sub><b>Import preview:</b> what applies now vs. on restart</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/report.png" alt="Import report"><br><sub><b>Result:</b> applied, verified, adjusted or rolled back</sub></td>
+    <td><img src="docs/images/compatibility.png" alt="Compatibility"><br><sub><b>Compatibility:</b> per-mod support level</sub></td>
+  </tr>
+</table>
+
+## 📦 What's transferred
+
+| ✅ By default | ⚙️ Optional (off by default) | 🚫 Never |
 |---|---|---|
-| `options.txt` preferences: video, audio, controls & **all keybinds (incl. mod keybinds)**, chat, accessibility, language, resource pack selection | hardware-specific options (fullscreen, resolution, sound device, graphics backend) | account/launcher data, `usercache.json`, last server, tutorial state |
-| every file under `config/` (any format: JSON, JSON5, TOML, properties, cfg, ini…) | server list (`servers.dat`), creative hotbars | files that look like secrets (`*secret*`, `*token*`, `*.key`, …) |
-| mod config files in the instance root, when matched to an installed mod | per-world mod data, machine fingerprints | caches, logs, files > 4 MiB, anything in `mods/`, `saves/`, … |
+| Vanilla preferences & all keybinds | Hardware-specific options (fullscreen, resolution, sound device, graphics backend) | Account / launcher data, `usercache.json`, last server |
+| Everything in `config/` | Server list (`servers.dat`), creative hotbars | Anything that looks like a secret (`*token*`, `*secret*`, `*.key`, …) |
+| Mod configs in the instance root (when matched to an installed mod) | Per-world mod data, machine fingerprints | Caches, logs, `mods/`, `saves/`, files > 4 MiB |
 
-Resource packs and shader packs themselves are not bundled. Packs missing on the destination are reported.
+> Resource packs and shader packs themselves aren't bundled. If the destination is missing any, UMCM tells you.
 
-## Safety
+## 🛠 For mod authors
 
-- The export is fully validated (SHA-256 per file, path checks, size limits) **before** anything is written.
-- An automatic **backup** is taken before every import or restore. Restore it from *Manage Configurations*.
-- Imports are **transactional**: a failure rolls back every file, and a crash mid-import is rolled back at the next start.
-- Settings are never reported as applied just because a file was written. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#import-pipeline).
+Most mods work without any changes. If yours keeps its settings somewhere unusual:
 
-## For mod authors
+**Zero code:** declare the paths in your `fabric.mod.json`:
 
-- **Zero code:** declare non-standard config locations in your `fabric.mod.json`:
-  `"custom": {"umcm": {"configFiles": ["config/mymod/", "mymod-settings.txt"]}}`
-- **Custom handling** (live reload, settings not stored in files): implement
-  `io.github.izuulo.umcm.api.UmcmAdapterProvider` and register it as the `"umcm"` entrypoint.
-
-## Building & testing
-
-```sh
-./gradlew build               # mod jar in build/libs (:core unit tests run as part of check)
-./gradlew :core:test          # engine tests only (fast, no Minecraft)
-./gradlew runClientGameTest   # real 26.4 client with Litematica + Tweakeroo: end-to-end import + screenshots
-./gradlew runClient           # dev client
+```json
+"custom": {
+  "umcm": { "configFiles": ["config/mymod/", "mymod-settings.txt"] }
+}
 ```
 
-Docs: [`docs/RESEARCH.md`](docs/RESEARCH.md) (verified environment), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-(design decisions), [`docs/TESTING.md`](docs/TESTING.md) (what is tested and how). Original requirements: [`UMCM_PRD.md`](UMCM_PRD.md).
+**Full control** (live reload, settings that aren't files): implement
+`io.github.izuulo.umcm.api.UmcmAdapterProvider` and register it as the `"umcm"` entrypoint.
+
+## 🏗 Building
+
+Requires **JDK 25**.
+
+```sh
+./gradlew build               # mod jar → build/libs/ (also runs the engine tests)
+./gradlew runClient           # development client
+./gradlew runClientGameTest   # real 26.4 client + Litematica & Tweakeroo: end-to-end import test with screenshots
+```
+
+| Doc | What's in it |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | File format, import pipeline, backups & rollback, design decisions |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Verified versions and dependencies, how vanilla & mods store settings |
+| [`docs/TESTING.md`](docs/TESTING.md) | Test coverage and latest results |
+
+## 🚧 Status
+
+Early development (`0.1.0-dev`). The core export/import pipeline, GUI and safety features work and are
+tested, including in the real game. No release has been published yet. Build it from source to try it.
+
+<sub>Not affiliated with Mojang, Microsoft, or the authors of Litematica, Tweakeroo or MaLiLib. All rights reserved.</sub>

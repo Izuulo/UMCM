@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12151c"/>
+      <stop offset="1" stop-color="#1d2330"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="file" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fe06f"/>
+      <stop offset="1" stop-color="#3fae4f"/>
+    </linearGradient>
+    <clipPath id="round"><rect width="1280" height="320" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+
+  <rect width="1280" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#grid)"/>
+  <rect x="0" y="312" width="1280" height="8" fill="#5fd35f" opacity="0.9"/>
+
+  <!-- Instance A: a grass block -->
+  <g transform="translate(820,118)">
+    <rect width="88" height="88" fill="#7a5233"/>
+    <rect width="88" height="26" fill="#5fae3a"/>
+    <rect x="0" y="26" width="11" height="11" fill="#5fae3a"/>
+    <rect x="33" y="26" width="11" height="11" fill="#5fae3a"/>
+    <rect x="66" y="26" width="11" height="11" fill="#5fae3a"/>
+    <rect x="22" y="55" width="11" height="11" fill="#5c3c24"/>
+    <rect x="55" y="66" width="11" height="11" fill="#5c3c24"/>
+    <rect width="88" height="88" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="3"/>
+    <text x="44" y="118" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="15" fill="#8b93a7">instance A</text>
+  </g>
+
+  <!-- arrow + .umcm file -->
+  <g fill="#c9d1e0">
+    <rect x="924" y="158" width="26" height="8"/>
+    <polygon points="950,150 962,162 950,174"/>
+  </g>
+  <g transform="translate(974,116)">
+    <path d="M0 0H52L72 20V92H0Z" fill="url(#file)"/>
+    <path d="M52 0V20H72" fill="#2f8a3d"/>
+    <rect x="10" y="38" width="44" height="6" fill="#ffffff" opacity="0.85"/>
+    <rect x="10" y="52" width="52" height="6" fill="#ffffff" opacity="0.6"/>
+    <rect x="10" y="66" width="36" height="6" fill="#ffffff" opacity="0.6"/>
+    <text x="36" y="120" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="15" fill="#6fe06f">.umcm</text>
+  </g>
+  <g fill="#c9d1e0">
+    <rect x="1060" y="158" width="26" height="8"/>
+    <polygon points="1086,150 1098,162 1086,174"/>
+  </g>
+
+  <!-- Instance B -->
+  <g transform="translate(1110,118)">
+    <rect width="88" height="88" fill="#7a5233"/>
+    <rect width="88" height="26" fill="#5fae3a"/>
+    <rect x="0" y="26" width="11" height="11" fill="#5fae3a"/>
+    <rect x="33" y="26" width="11" height="11" fill="#5fae3a"/>
+    <rect x="66" y="26" width="11" height="11" fill="#5fae3a"/>
+    <rect x="22" y="55" width="11" height="11" fill="#5c3c24"/>
+    <rect x="55" y="66" width="11" height="11" fill="#5c3c24"/>
+    <rect width="88" height="88" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="3"/>
+    <text x="44" y="118" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="15" fill="#8b93a7">instance B</text>
+  </g>
+
+  <!-- Title -->
+  <text x="72" y="140" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="92" font-weight="800" fill="#ffffff" letter-spacing="2">UMCM</text>
+  <text x="76" y="186" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="28" font-weight="600" fill="#c9d1e0">Universal Minecraft Configuration Manager</text>
+  <text x="76" y="232" font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#8b93a7">Export your whole setup. Import it anywhere. <tspan fill="#6fe06f">Verified, with backups.</tspan></text>
+  </g>
+</svg>
