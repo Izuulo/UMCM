@@ -1,0 +1,66 @@
+plugins {
+	// Minecraft 26.1+ is unobfuscated: the non-remapping Loom plugin works directly on Mojang names.
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+group = project.maven_group
+version = project.mod_version
+base {
+	archivesName = "${project.mod_id}-fabric-${project.minecraft_version}"
+}
+
+repositories {
+	maven {
+		url = 'https://masa.dy.fi/maven/sakura-ryoko'
+		content { includeGroupAndSubgroups('fi.dy.masa') }
+	}
+	// Transitive runtime dependency of MaLiLib (also jar-in-jar'd inside the MaLiLib jar).
+	maven {
+		url = 'https://maven.fallenbreath.me/releases'
+		content { includeGroupAndSubgroups('me.fallenbreath') }
+	}
+	maven {
+		url = 'https://maven.terraformersmc.com/releases/'
+		content { includeGroupAndSubgroups('com.terraformersmc') }
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	implementation project(':core')
+
+	// Required: same GUI framework and config system as Litematica / Tweakeroo.
+	implementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
+	compileOnly "com.terraformersmc:modmenu:${project.mod_menu_version}"
+
+	// Client game tests (dev/test only, never shipped in the mod jar).
+	testImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('fabric.mod.json') {
+		expand 'version': version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = 25
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Ship :core's classes inside the mod jar (it has no runtime deps beyond what Minecraft provides).
+jar {
+	dependsOn ':core:jar'
+	from(project(':core').sourceSets.main.output)
+}
+
+tasks.named('check') { dependsOn ':core:test' }

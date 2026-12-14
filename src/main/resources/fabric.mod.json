@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "umcm",
+	"version": "${version}",
+	"name": "Universal Minecraft Configuration Manager",
+	"description": "Export an entire instance's vanilla and mod settings into one portable file, and import it into another instance.",
+	"authors": ["Izuulo"],
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"preLaunch": ["io.github.izuulo.umcm.UmcmPreLaunch"],
+		"client": ["io.github.izuulo.umcm.UmcmClient"],
+		"modmenu": ["io.github.izuulo.umcm.compat.ModMenuImpl"]
+	},
+	"mixins": ["umcm.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"malilib": ">=0.31.0- <0.32.0-"
+	}
+}
