@@ -79,9 +79,8 @@ public class GuiExport extends GuiRowListBase
 	{
 		String text = StringUtils.translate(key);
 		int w = this.getStringWidth(text) + 12;
-		this.addButton(new fi.dy.masa.malilib.gui.button.ButtonGeneric(x, y, w, 18, text, hover), (b, m) -> {
+		io.github.izuulo.umcm.compat.Buttons.add(this, new fi.dy.masa.malilib.gui.button.ButtonGeneric(x, y, w, 18, text, hover), () -> {
 			action.run();
-			return true;
 		});
 		return x + w + 3;
 	}

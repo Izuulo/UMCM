@@ -42,14 +42,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * End-to-end check in the real 26.4 client, with real Litematica + Tweakeroo (MaLiLib) installed:
- * export → change settings → import → assert the running game and Tweakeroo actually hold the imported values,
+ * End-to-end check in the real Minecraft client, with MaLiLib installed:
+ * export → change settings → import → assert the running game and a MaLiLib config actually hold the imported values,
  * including after a world join/leave (when MaLiLib re-saves every config from memory).
  * Screenshots of every UMCM screen are written to the run directory for visual review.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class UmcmClientGameTest implements FabricClientGameTest
 {
+	/** A MaLiLib-managed config present in every test instance: UMCM's own. */
+	private static final String MALILIB_MOD = "umcm";
+	private static final String MALILIB_FILE = "config/umcm.json";
+	private static final String MALILIB_KEY = "exportServerListByDefault";
+
 	private final List<String> log = new ArrayList<>();
 
 	@Override
@@ -88,31 +93,23 @@ public class UmcmClientGameTest implements FabricClientGameTest
 			KeyMapping.resetMapping();
 			mc.options.save();
 
-			IConfigHandler tweakeroo = handler("tweakeroo");
-			tweakeroo.save();
-			JsonObject root = readJson("config/tweakeroo.json");
-			JsonObject generic = root.getAsJsonObject("Generic");
-			for (Map.Entry<String, JsonElement> e : generic.entrySet())
-			{
-				if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isBoolean())
-				{
-					tweakKey[0] = e.getKey();
-					break;
-				}
-			}
-			check(tweakKey[0] != null, "found a boolean Tweakeroo option");
-			generic.addProperty(tweakKey[0], true);
-			writeJson("config/tweakeroo.json", root);
-			tweakeroo.load();
-			this.log.add("Tweakeroo option under test: Generic." + tweakKey[0]);
+			// A MaLiLib config: UMCM's own (config/umcm.json), applied live through the MaLiLib adapter.
+			IConfigHandler malilibConfig = handler(MALILIB_MOD);
+			malilibConfig.save();
+			JsonObject root = readJson(MALILIB_FILE);
+			tweakKey[0] = MALILIB_KEY;
+			root.getAsJsonObject("Generic").addProperty(tweakKey[0], true);
+			writeJson(MALILIB_FILE, root);
+			malilibConfig.load();
+			this.log.add("MaLiLib option under test: " + MALILIB_FILE + " Generic." + tweakKey[0]);
 
 			Umcm umcm = UmcmService.create();
 			ExportResult r = umcm.export(umcm.discover(), ExportOptions.defaults("gametest-source"));
 			this.log.add("Exported " + r.manifest().entries().size() + " entries to " + r.file().getFileName()
 				+ "; excluded " + r.excluded().size());
 			check(r.manifest().entries().stream().anyMatch(e -> e.path().equals("options.txt")), "options.txt exported");
-			check(r.manifest().entries().stream().anyMatch(e -> e.path().equals("config/tweakeroo.json") && "malilib".equals(e.adapter())),
-				"tweakeroo.json exported through the MaLiLib adapter");
+			check(r.manifest().entries().stream().anyMatch(e -> e.path().equals(MALILIB_FILE) && "malilib".equals(e.adapter())),
+				MALILIB_FILE + " exported through the MaLiLib adapter");
 			return r.file();
 		});
 
@@ -123,10 +120,10 @@ public class UmcmClientGameTest implements FabricClientGameTest
 			mc.options.keyJump.setKey(InputConstants.getKey("key.keyboard.j"));
 			KeyMapping.resetMapping();
 			mc.options.save();
-			JsonObject root = readJson("config/tweakeroo.json");
+			JsonObject root = readJson(MALILIB_FILE);
 			root.getAsJsonObject("Generic").addProperty(tweakKey[0], false);
-			writeJson("config/tweakeroo.json", root);
-			handler("tweakeroo").load();
+			writeJson(MALILIB_FILE, root);
+			handler(MALILIB_MOD).load();
 		});
 
 		// ---- 3. Screenshots of every screen ----
@@ -169,12 +166,12 @@ public class UmcmClientGameTest implements FabricClientGameTest
 			check(mc.options.renderDistance().get() == 10, "renderDistance live = 10 (was " + mc.options.renderDistance().get() + ")");
 			check(Math.abs(mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).get() - 0.5) < 1e-6, "master volume live = 0.5");
 			check(mc.options.keyJump.saveString().equals("key.keyboard.space"), "jump key live = space (was " + mc.options.keyJump.saveString() + ")");
-			check(tweakerooValue(tweakKey[0]), "Tweakeroo Generic." + tweakKey[0] + " live = true");
+			check(malilibValue(tweakKey[0]), "MaLiLib option Generic." + tweakKey[0] + " live = true");
 		});
 		check(entry(report, "options.txt").outcome == Outcome.APPLIED, "options.txt applied live");
-		check(entry(report, "config/tweakeroo.json").outcome == Outcome.APPLIED, "tweakeroo.json applied live");
-		check(entry(report, "config/tweakeroo.json").verifications.stream().allMatch(v -> v.status() == Verification.Status.VERIFIED),
-			"tweakeroo.json verified");
+		check(entry(report, MALILIB_FILE).outcome == Outcome.APPLIED, MALILIB_FILE + " applied live");
+		check(entry(report, MALILIB_FILE).verifications.stream().allMatch(v -> v.status() == Verification.Status.VERIFIED),
+			MALILIB_FILE + " verified");
 		for (String key : List.of("renderDistance", "soundCategory_master", "key_key.jump"))
 		{
 			check(entry(report, "options.txt").verifications.stream().noneMatch(v -> key.equals(v.key())), key + " verified (no mismatch reported)");
@@ -212,7 +209,7 @@ public class UmcmClientGameTest implements FabricClientGameTest
 				ctx.waitTicks(3);
 				ctx.runOnClient(mc -> {
 					var window = mc.getWindow();
-					var screen = mc.gui.screen();
+					var screen = io.github.izuulo.umcm.compat.McCompat.currentScreen(mc);
 					int expected = scale == 0 ? window.calculateScale(0, mc.isEnforceUnicode()) : scale;
 					check(window.getGuiScale() == expected, "GUI scale " + tag + " in effect for " + shot.getKey() + " (got " + window.getGuiScale() + ")");
 					check(screen.width == window.getGuiScaledWidth() && screen.height == window.getGuiScaledHeight(),
@@ -238,11 +235,11 @@ public class UmcmClientGameTest implements FabricClientGameTest
 			ctx.waitTicks(3);
 			ctx.takeScreenshot("umcm-09-in-world");
 			ctx.setScreen(() -> null);
-			ctx.runOnClient(mc -> check(tweakerooValue(tweakKey[0]), "Tweakeroo value still true after world join"));
+			ctx.runOnClient(mc -> check(malilibValue(tweakKey[0]), "MaLiLib value still true after world join"));
 		}
 		ctx.runOnClient(mc -> {
-			JsonObject root = readJson("config/tweakeroo.json");
-			check(root.getAsJsonObject("Generic").get(tweakKey[0]).getAsBoolean(), "tweakeroo.json still true after world exit save");
+			JsonObject root = readJson(MALILIB_FILE);
+			check(root.getAsJsonObject("Generic").get(tweakKey[0]).getAsBoolean(), MALILIB_FILE + " still true after world exit save");
 			check(mc.options.renderDistance().get() == 10, "renderDistance still 10 after world");
 		});
 	}
@@ -260,11 +257,11 @@ public class UmcmClientGameTest implements FabricClientGameTest
 		return h;
 	}
 
-	/** The in-memory value, as Tweakeroo itself serializes it. */
-	private static boolean tweakerooValue(String key)
+	/** The in-memory value, as the mod itself serializes it. */
+	private static boolean malilibValue(String key)
 	{
-		handler("tweakeroo").save();
-		return readJson("config/tweakeroo.json").getAsJsonObject("Generic").get(key).getAsBoolean();
+		handler(MALILIB_MOD).save();
+		return readJson(MALILIB_FILE).getAsJsonObject("Generic").get(key).getAsBoolean();
 	}
 
 	private static Path game(String rel)

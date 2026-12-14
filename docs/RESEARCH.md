@@ -17,7 +17,7 @@ Source: `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`
 
 - 26.3 **has** been released, but **26.4 is newer**. The PRD rule ("26.3 or the newest release, whichever
   is newer") therefore selects **26.4**.
-- 26.4.1 is in release-candidate (`26.4.1-rc-2`, 2026-12-14). Litematica/Tweakeroo/MaLiLib declare
+- 26.4.1 is in release-candidate (`26.4.1-rc-2`, 2026-12-14). MaLiLib declares
   `minecraft >=26.4 <27.1`, so a 26.4.1 bump should be a version-property change only.
 - 26.4 requires **Java 25** (`javaVersion.majorVersion = 25` in the version JSON).
 - Minecraft 26.x ships **unobfuscated**. Mod jars use `Fabric-Mapping-Namespace: official`, there is no
@@ -28,51 +28,42 @@ Source: `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`
 
 | Component | Version | Source |
 |---|---|---|
-| Fabric Loader | 0.20.1 | meta.fabricmc.net (also what Litematica/Tweakeroo/MaLiLib were built with) |
+| Fabric Loader | 0.20.1 | meta.fabricmc.net (also what MaLiLib was built with) |
 | Fabric Loom | 1.20.2 (plugin id `net.fabricmc.fabric-loom`, the non-remapping variant) | maven.fabricmc.net; requires **Gradle ≥ 9.9.0** |
 | Gradle | 9.9.4 (current) | services.gradle.org |
 | Fabric API | 0.169.4+26.4 (dev/test only, for client game tests) | Modrinth / maven.fabricmc.net |
 
-**NeoForge** has only `26.4.0.x-beta` builds, and Litematica/Tweakeroo/MaLiLib publish **Fabric-only**
-builds for 26.4. Fabric is the only loader where the reference GUI ecosystem exists, so **Fabric is chosen**.
+**NeoForge** has only `26.4.0.x-beta` builds, and MaLiLib publishes **Fabric-only** builds for 26.4.
+Fabric is the only loader where MaLiLib exists, so **Fabric is chosen**.
 
-## 3. Litematica, Tweakeroo, and their dependencies
+## 3. MaLiLib (the GUI library)
 
-Modrinth (`api.modrinth.com/v2/project/<id>/version?game_versions=["26.4"]`):
+The menus are built with **MaLiLib** (`fi.dy.masa.malilib`), a Fabric GUI/config library. Verified for 26.4 via
+Modrinth and the jar itself:
 
-| Mod | 26.4 version | Loader | Modrinth-declared deps |
-|---|---|---|---|
-| Litematica | 0.30.0 (2026-12-09) | fabric | MaLiLib (required) |
-| Tweakeroo | 0.31.1 (2026-12-13) | fabric | MaLiLib (required) |
-| MaLiLib | 0.31.0 (2026-12-09) | fabric | none |
-
-The Modrinth listing is **incomplete**. The real dependency picture comes from the jars:
-
-- **Litematica 0.30.0**: depends on `minecraft >=26.4 <27.1` and `malilib >=0.31.0- <0.32.0-`. Breaks
-  `sodium <0.9.4`, `iris <1.12.3`. Bundles (jar-in-jar) `conditional-mixin-fabric 0.6.4`.
-- **Tweakeroo 0.31.1**: depends on `minecraft >=26.4 <27.1` and `malilib >=0.31.0- <0.32.0-`. Bundles
-  `conditional-mixin-fabric 0.6.4`.
-- **MaLiLib 0.31.0**: depends on `minecraft >=26.4 <27.1`, **`fabric-networking-api-v1`** and
-  **`fabric-resource-loader-v1`**. These Fabric API modules (plus `fabric-api-base`) and
-  `conditional-mixin-fabric 0.6.4` are **jar-in-jar bundled inside the MaLiLib jar**, so users do not need
-  to install Fabric API separately.
+- **MaLiLib 0.31.0** (2026-12-09), Fabric only. It depends on `minecraft >=26.4 <27.1`,
+  **`fabric-networking-api-v1`** and **`fabric-resource-loader-v1`**. These Fabric API modules (plus
+  `fabric-api-base`) and `conditional-mixin-fabric 0.6.4` are **jar-in-jar bundled inside the MaLiLib jar**, so
+  users don't need to install Fabric API separately. Modrinth lists no dependencies for it, which is
+  incomplete, but harmless because of the bundling.
+- Mods built on MaLiLib declare a narrow range (e.g. `malilib >=0.31.0- <0.32.0-`). Each MaLiLib minor
+  version belongs to one Minecraft version, so UMCM builds one jar per MaLiLib line.
 - Build-time: MaLiLib's POM (`masa.dy.fi/maven/sakura-ryoko`) declares `conditional-mixin-fabric` from
   `maven.fallenbreath.me` and `jsr305`. Both repositories are needed to compile against MaLiLib.
-- Active development of all three happens in `github.com/sakura-ryoko/*` (branch `26.4`); masa's
-  repositories are upstream forks.
+- Active development happens in `github.com/sakura-ryoko/malilib`.
 
-## 4. How the reference GUIs are built
+## 4. How MaLiLib GUIs are built
 
-Litematica and Tweakeroo use MaLiLib's legacy GUI toolkit (`fi.dy.masa.malilib.gui`):
+MaLiLib's GUI toolkit (`fi.dy.masa.malilib.gui`):
 
-- Screens extend `GuiBase` and lay out `ButtonGeneric`s at fixed x/y (Litematica's `GuiMainMenu`:
-  two columns of buttons with width equal to the widest label plus 30, 22 px row pitch, 30 px top offset).
-- Lists use `GuiListBase` with `WidgetListBase` and `WidgetListEntryBase`. File pickers use `WidgetFileBrowserBase`.
-- Config screens use `GuiConfigsBase` with tab buttons. Messages and toasts use `InfoUtils` / `Message.MessageType`.
+- Screens extend `GuiBase` and lay out `ButtonGeneric`s at fixed x/y (a main menu is one or two columns of
+  buttons whose width is the widest label plus 30, at a 22 px row pitch).
+- Lists use `GuiListBase` with `WidgetListBase` and `WidgetListEntryBase`. Config screens use
+  `GuiConfigsBase`. Messages use `InfoUtils` / `Message.MessageType`.
 - Hotkeys are `ConfigHotkey` + `IHotkeyCallback`, registered through `InputEventHandler`.
 
-UMCM uses the **same toolkit** (MaLiLib as a required dependency) so it matches visually and behaviorally
-instead of imitating the look.
+UMCM uses this toolkit directly (MaLiLib is a required dependency), so it looks and behaves like any other
+MaLiLib-based mod instead of imitating the look.
 
 ## 5. How vanilla stores settings (26.4 source)
 
@@ -112,13 +103,13 @@ Survey of three real local instances (file names only), plus MaLiLib source:
   `.ini` (JEI), `.txt` (Xaero's).
 - **File names do not reliably equal mod IDs:** `MouseTweaks.cfg` (`mousetweaks`), `DistantHorizons.toml`,
   `sodium-extra-options.json`, `auto-clicker-fabric.json`, `dynamic_fps.json`. Directories are also used
-  (`config/jei/`, `config/minihud/`).
+  (`config/jei/`).
 - **Things in `config/` that must NOT transfer blindly:** secrets (`mcto3d_secrets.json`), caches and
   binaries (`mcef-modern/cache`, `mcef-modern/jcef`, `schematicpreview_cache.json`), machine fingerprints
-  (`sodium-fingerprint.json`), and per-world data (`minihud/New World.json`, `litematica/litematica_<world>.json`,
+  (`sodium-fingerprint.json`), and per-world data (`<mod>/New World.json`, `<mod>/<mod>_<world>_dim_<dimension>.json`,
   `jei/world/`, `inventoryprofilesnext/<world>/`).
 - **Non-standard locations exist:** `igcalc_*.properties` and `xaero/` in the instance root.
-- **MaLiLib mods** (Litematica, Tweakeroo, MiniHUD, …) register an `IConfigHandler` with
+- **Mods built on MaLiLib** register an `IConfigHandler` with
   `ConfigManager`. They read `config/<modid>.json` on world join and **save in-memory values back to disk
   on world exit** (`WorldLoadHandler.onWorldLoadPost`). A file written while a world is loaded would be
   silently overwritten unless the handler is told to `load()` it. This is why live MaLiLib imports go

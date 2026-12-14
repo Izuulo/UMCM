@@ -6,7 +6,7 @@ import io.github.izuulo.umcm.config.UmcmConfigs;
 
 import java.util.List;
 
-/** Standard MaLiLib config screen, identical in look and behavior to Litematica/Tweakeroo settings. */
+/** Standard MaLiLib config screen, like every MaLiLib-based mod's settings. */
 public class GuiSettings extends GuiConfigsBase
 {
 	public GuiSettings()

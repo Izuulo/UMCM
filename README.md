@@ -3,10 +3,9 @@
 </p>
 
 <p align="center">
-  <img alt="Minecraft 26.4" src="https://img.shields.io/badge/Minecraft-26.4-62B47A?style=for-the-badge">
+  <img alt="Minecraft 1.21.11 to 26.4" src="https://img.shields.io/badge/Minecraft-1.21.11_→_26.4-62B47A?style=for-the-badge">
   <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric-DBD0B4?style=for-the-badge">
-  <img alt="Java 25" src="https://img.shields.io/badge/Java-25-E76F00?style=for-the-badge">
-  <img alt="Requires MaLiLib" src="https://img.shields.io/badge/Requires-MaLiLib_0.31-5FD35F?style=for-the-badge">
+  <img alt="Requires MaLiLib" src="https://img.shields.io/badge/Requires-MaLiLib-5FD35F?style=for-the-badge">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge"></a>
 </p>
 
@@ -34,14 +33,25 @@
 
 ## Installation
 
-1. Use **Minecraft 26.4** with **Fabric Loader 0.20.1 or newer**.
-2. Put these two jars in your `mods` folder:
-   - **UMCM**: no release is published yet, so [build it](#for-developers) (`build/libs/umcm-fabric-26.4-*.jar`)
-   - **[MaLiLib](https://modrinth.com/mod/malilib) 0.31.x** (the library Litematica and Tweakeroo use)
+1. Use **Fabric** on one of the supported Minecraft versions:
+
+   | Minecraft | UMCM jar | MaLiLib version | Java |
+   |---|---|---|---|
+   | 1.21.11 | `umcm-fabric-…+1.21.11.jar` | 0.27.x | 21 |
+   | 26.1 / 26.1.1 / 26.1.2 | `umcm-fabric-…+26.1.2.jar` | 0.28.x | 25 |
+   | 26.2 | `umcm-fabric-…+26.2.jar` | 0.29.x | 25 |
+   | 26.3 | `umcm-fabric-…+26.3.jar` | 0.30.x | 25 |
+   | 26.4 | `umcm-fabric-…+26.4.jar` | 0.31.x | 25 |
+
+2. Put two jars in your `mods` folder:
+   - the **UMCM** jar for your Minecraft version (no release is published yet, so [build it](#for-developers)),
+   - **[MaLiLib](https://modrinth.com/mod/malilib)** for the same Minecraft version. It's the UI library UMCM's menus are built with.
 3. Start the game and press **U + C** to open UMCM. It's also available from Mod Menu and MaLiLib's config menu.
    The hotkey can be changed in UMCM's Settings.
 
-UMCM must be installed in **both** instances: the one you export from and the one you import into.
+UMCM must be installed in **both** instances: the one you export from and the one you import into. The two can
+be on different Minecraft versions: an export from 1.21.11 imports into 26.4 (vanilla settings are upgraded
+automatically).
 
 ## Exporting your setup
 
@@ -87,8 +97,7 @@ UMCM must be installed in **both** instances: the one you export from and the on
 
 ### Why do some settings need a restart?
 
-Vanilla settings and MaLiLib-based mods (Litematica, Tweakeroo, MiniHUD, …) can be reloaded while the game
-runs, so they apply instantly. Most other mods only read their config when the game starts, and many write
+Vanilla settings and mods built on MaLiLib can be reloaded while the game runs, so they apply instantly. Most other mods only read their config when the game starts, and many write
 their own settings back when the game closes. That would overwrite an import done while the game is running.
 So UMCM applies those files **at the very start of the next launch, before any mod loads**.
 
@@ -138,13 +147,18 @@ Main menu → **Open Exports Folder**, **Open Backups Folder**, **Open UMCM Fold
 
 ### Building
 
-Requires **JDK 25**.
+Requires **JDK 25** (it also builds the Java 21 jar for 1.21.11). One source tree produces a jar per Minecraft
+version using [Stonecutter](https://stonecutter.kikugie.dev). Version-specific code is marked with `//? if` comments.
 
 ```sh
-./gradlew build               # mod jar → build/libs/ (also runs the engine tests)
-./gradlew runClient           # development client
-./gradlew runClientGameTest   # real 26.4 client + Litematica & Tweakeroo: end-to-end test with screenshots
+./gradlew build                        # every version → versions/<mc>/build/libs/ (also runs the engine tests)
+./gradlew buildAndCollect              # every version's jar, copied to build/libs/<mod version>/
+./gradlew :1.21.11:build               # a single version
+./gradlew :26.4:runClient              # development client for one version
+./gradlew :26.4:runClientGameTest      # real client: end-to-end import test with screenshots
 ```
+
+Per-version dependency versions live in [`stonecutter.properties.toml`](stonecutter.properties.toml).
 
 ### Supporting UMCM in your mod
 
@@ -167,4 +181,4 @@ Most mods work without any changes. If yours keeps settings somewhere unusual:
 
 ## License
 
-[MIT](LICENSE) © Izuulo. Not affiliated with Mojang, Microsoft, or the authors of Litematica, Tweakeroo or MaLiLib.
+[MIT](LICENSE) © Izuulo. Not affiliated with Mojang, Microsoft, or the authors of MaLiLib.

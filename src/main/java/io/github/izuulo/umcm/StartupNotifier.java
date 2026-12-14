@@ -22,7 +22,7 @@ public class StartupNotifier implements IClientTickHandler
 	@Override
 	public void onClientTick(Minecraft mc)
 	{
-		if (this.done || !(mc.gui.screen() instanceof TitleScreen || mc.level != null)) return;
+		if (this.done || !(io.github.izuulo.umcm.compat.McCompat.currentScreen(mc) instanceof TitleScreen || mc.level != null)) return;
 		this.done = true;
 		try
 		{

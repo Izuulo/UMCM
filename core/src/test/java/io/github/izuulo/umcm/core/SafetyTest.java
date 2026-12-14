@@ -44,9 +44,9 @@ class SafetyTest
 
 	private TestInstance source() throws IOException
 	{
-		return new TestInstance(Files.createDirectories(this.tmp.resolve("src"))).mod("litematica", "0.30.0").mod("jei", "1")
+		return new TestInstance(Files.createDirectories(this.tmp.resolve("src"))).mod("blueprints", "0.30.0").mod("jei", "1")
 			.file("options.txt", "version:5136\nrenderDistance:16\nguiScale:3\nkey_key.jump:key.keyboard.space\n")
-			.file("config/litematica.json", "{\"a\":1}")
+			.file("config/blueprints.json", "{\"a\":1}")
 			.file("config/jei/jei-client.ini", "x=1\n");
 	}
 
@@ -116,7 +116,7 @@ class SafetyTest
 		Map<String, byte[]> m = unzip(export(source()));
 
 		Map<String, byte[]> tampered = new LinkedHashMap<>(m);
-		tampered.put("files/config/litematica.json", "{\"a\":999}".getBytes());
+		tampered.put("files/config/blueprints.json", "{\"a\":999}".getBytes());
 		UmcmFormatException ex = assertRejected(zip(this.tmp.resolve("tampered.umcm"), tampered));
 		assertTrue(ex.getMessage().contains("checksum"), ex.getMessage());
 
@@ -137,7 +137,7 @@ class SafetyTest
 		for (String evil : List.of("../../evil.txt", "mods/evil.jar", "/etc/evil", "config/evil.sh"))
 		{
 			Map<String, byte[]> bad = new LinkedHashMap<>(m);
-			bad.put("manifest.json", manifest(m).replace("\"path\": \"config/litematica.json\"", "\"path\": \"" + evil + "\"").getBytes());
+			bad.put("manifest.json", manifest(m).replace("\"path\": \"config/blueprints.json\"", "\"path\": \"" + evil + "\"").getBytes());
 			UmcmFormatException ex = assertRejected(zip(this.tmp.resolve("evil.umcm"), bad));
 			assertTrue(ex.getMessage().contains("unsafe"), evil + " → " + ex.getMessage());
 		}
@@ -171,7 +171,7 @@ class SafetyTest
 		m.put("future/thing", "hi".getBytes());
 		Path f = zip(this.tmp.resolve("future-ok.umcm"), m);
 
-		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("dest"))).mod("litematica", "0.30.0");
+		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("dest"))).mod("blueprints", "0.30.0");
 		Umcm u = dest.umcm();
 		ImportPlan plan = u.plan(u.read(f), ImportOptions.defaults());
 		// The unknown type falls back to the generic file adapter only if it is a file; it is not → unsupported
@@ -237,12 +237,12 @@ class SafetyTest
 	{
 		TestInstance src = source();
 		Path f = export(src);
-		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("d2"))).mod("litematica", "0.30.0").mod("jei", "1")
-			.file("options.txt", "version:5136\nrenderDistance:4\n").file("config/litematica.json", "{\"a\":0}");
+		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("d2"))).mod("blueprints", "0.30.0").mod("jei", "1")
+			.file("options.txt", "version:5136\nrenderDistance:4\n").file("config/blueprints.json", "{\"a\":0}");
 		Umcm u = dest.umcm();
 		u.execute(u.plan(u.read(f), ImportOptions.defaults()), 10);
 		PendingApplier.onStartup(dest.paths());
-		assertEquals("{\"a\":1}", dest.read("config/litematica.json"));
+		assertEquals("{\"a\":1}", dest.read("config/blueprints.json"));
 		assertTrue(dest.exists("config/jei/jei-client.ini"));
 
 		ImportReport last = ImportReport.latest(dest.paths()).orElseThrow();
@@ -250,7 +250,7 @@ class SafetyTest
 		ImportReport restore = new ImportExecutor(dest.paths(), u.adapters()).restore(launchBackup, dest.info());
 		assertEquals("restore", restore.kind);
 		PendingApplier.onStartup(dest.paths());
-		assertEquals("{\"a\":0}", dest.read("config/litematica.json"));
+		assertEquals("{\"a\":0}", dest.read("config/blueprints.json"));
 		assertFalse(dest.exists("config/jei/jei-client.ini"), "file that did not exist before is removed again");
 		assertEquals("4", OptionsFile.parse(dest.read("options.txt")).get("renderDistance"));
 	}
@@ -333,8 +333,8 @@ class SafetyTest
 	{
 		TestInstance src = source();
 		Path f = export(src);
-		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("d4"))).mod("litematica", "0.30.0").mod("jei", "1")
-			.file("options.txt", "version:5136\nrenderDistance:8\n").file("config/litematica.json", "{\"a\":0}");
+		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("d4"))).mod("blueprints", "0.30.0").mod("jei", "1")
+			.file("options.txt", "version:5136\nrenderDistance:8\n").file("config/blueprints.json", "{\"a\":0}");
 		FakeRuntime rt = new FakeRuntime(dest.dir);
 		rt.failReload = true;
 		dest.runtime = rt;
@@ -345,9 +345,9 @@ class SafetyTest
 		assertEquals("version:5136\nrenderDistance:8\n", dest.read("options.txt"), "options.txt restored byte-for-byte");
 		assertTrue(rt.reloads >= 2, "game told to re-read the restored file");
 		assertTrue(new io.github.izuulo.umcm.core.apply.PendingStore(dest.paths()).read().isEmpty(), "staged part not kept");
-		assertTrue(report.entries.stream().filter(e -> e.path.equals("config/litematica.json")).allMatch(e -> e.outcome == Outcome.SKIPPED));
+		assertTrue(report.entries.stream().filter(e -> e.path.equals("config/blueprints.json")).allMatch(e -> e.outcome == Outcome.SKIPPED));
 		PendingApplier.onStartup(dest.paths());
-		assertEquals("{\"a\":0}", dest.read("config/litematica.json"));
+		assertEquals("{\"a\":0}", dest.read("config/blueprints.json"));
 	}
 
 	@Test
@@ -355,7 +355,7 @@ class SafetyTest
 	{
 		TestInstance src = source();
 		Path f = export(src);
-		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("d5"))).mod("litematica", "0.30.0").mod("jei", "1")
+		TestInstance dest = new TestInstance(Files.createDirectories(this.tmp.resolve("d5"))).mod("blueprints", "0.30.0").mod("jei", "1")
 			.file("options.txt", "version:5136\nrenderDistance:8\n");
 		dest.runtime = new FakeRuntime(dest.dir);
 		Umcm u = dest.umcm();
@@ -364,7 +364,7 @@ class SafetyTest
 		assertEquals("16", OptionsFile.parse(dest.read("options.txt")).get("renderDistance"), "live part applied");
 
 		// Before the restart, something makes a staged target unwritable: a directory in the way.
-		Files.createDirectories(dest.dir.resolve("config/litematica.json/oops"));
+		Files.createDirectories(dest.dir.resolve("config/blueprints.json/oops"));
 		PendingApplier.StartupResult r = PendingApplier.onStartup(dest.paths());
 		ImportReport after = r.report().orElseThrow();
 		assertEquals("failed", after.status);

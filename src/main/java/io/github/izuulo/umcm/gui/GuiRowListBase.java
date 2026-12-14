@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Base for UMCM's list screens: a scrollable row list (Litematica/MaLiLib style) with a header area of
+ * Base for UMCM's list screens: a scrollable row list (MaLiLib style) with a header area of
  * {@link #headerHeight()} px above it and a row of buttons along the bottom.
  */
 public abstract class GuiRowListBase extends GuiListBase<Row, WidgetRow, WidgetRowList>
@@ -100,9 +100,8 @@ public abstract class GuiRowListBase extends GuiListBase<Row, WidgetRow, WidgetR
 		int w = this.getStringWidth(text) + 16;
 		ButtonGeneric b = new ButtonGeneric(x, this.getScreenHeight() - 26, w, 20, text, hover);
 		b.setEnabled(enabled);
-		this.addButton(b, (btn, mouse) -> {
+		io.github.izuulo.umcm.compat.Buttons.add(this, b, () -> {
 			action.run();
-			return true;
 		});
 		return x + w + 4;
 	}

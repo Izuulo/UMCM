@@ -68,15 +68,13 @@ public class GuiImportBrowser extends GuiRowListBase
 		});
 		int bx = x + fieldW + 6;
 		ButtonGeneric openBtn = new ButtonGeneric(bx, y + 1, this.getStringWidth(open) + 12, 18, open, "Preview the file at the path typed on the left");
-		this.addButton(openBtn, (b, m) -> {
+		io.github.izuulo.umcm.compat.Buttons.add(this, openBtn, () -> {
 			this.openTyped();
-			return true;
 		});
 		bx += openBtn.getWidth() + 3;
 		ButtonGeneric browseBtn = new ButtonGeneric(bx, y + 1, this.getStringWidth(browse) + 12, 18, browse, "Pick a .umcm file with your system's file browser");
-		this.addButton(browseBtn, (b, m) -> {
+		io.github.izuulo.umcm.compat.Buttons.add(this, browseBtn, () -> {
 			this.browse();
-			return true;
 		});
 
 		int x2 = 12;
@@ -168,6 +166,8 @@ public class GuiImportBrowser extends GuiRowListBase
 		if (preview != null) GuiBase.openGui(preview);
 	}
 
+	// Drag & drop onto MaLiLib screens exists from MaLiLib 0.29 (26.2).
+	//? if >=26.2 {
 	@Override
 	public boolean onMouseDropFiles(List<Path> dropped)
 	{
@@ -182,4 +182,5 @@ public class GuiImportBrowser extends GuiRowListBase
 		this.addGuiMessage(Message.MessageType.WARNING, 5000, "Drop a .umcm file to import it");
 		return true;
 	}
+	//?}
 }

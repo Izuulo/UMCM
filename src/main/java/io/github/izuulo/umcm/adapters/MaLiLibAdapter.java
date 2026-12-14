@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Mods built on MaLiLib (Litematica, Tweakeroo, MiniHUD, Item Scroller, …) register an {@link IConfigHandler}
+ * Mods built on MaLiLib register an {@link IConfigHandler}
  * and store their settings in {@code config/<modid>.json}. They also save their in-memory values back on world
  * exit, so a file written behind their back would be overwritten. This adapter therefore applies those files
  * live: write, then {@code handler.load()}; and verifies by {@code handler.save()} + semantic JSON comparison.

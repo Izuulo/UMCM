@@ -141,7 +141,7 @@ public class GuiImportPreview extends GuiRowListBase
 		rows.add(Row.text(1, color(TXT_GREEN, live + " applied immediately") + ", " + color(TXT_GOLD, restart + " applied on next launch (restart required)")
 			+ ", " + color(TXT_GRAY, this.plan.count(ImportPlan.Action.UNCHANGED) + " already identical, " + this.plan.count(ImportPlan.Action.SKIP) + " skipped")
 			+ (this.plan.count(ImportPlan.Action.UNSUPPORTED) > 0 ? ", " + color(TXT_RED, this.plan.count(ImportPlan.Action.UNSUPPORTED) + " unsupported") : ""), "", List.of(
-			"Immediately: vanilla settings and MaLiLib mods (Litematica, Tweakeroo, …) are reloaded in the running game.",
+			"Immediately: vanilla settings and mods built on MaLiLib are reloaded in the running game.",
 			"Next launch: other mods only read their config at startup and may overwrite files written while running,",
 			"so those files are applied by UMCM at the very start of the next launch, before mods load.")));
 

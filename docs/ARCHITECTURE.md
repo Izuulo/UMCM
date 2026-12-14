@@ -1,5 +1,27 @@
 # Phase 2: Architecture & Decisions
 
+## Supported versions
+
+One source tree, one jar per MaLiLib line, built with Stonecutter and `loom-back-compat`:
+
+| Minecraft | MaLiLib | Java | Loom variant |
+|---|---|---|---|
+| 1.21.11 | 0.27.x | 21 | `fabric-loom-remap` (obfuscated, Mojang mappings) |
+| 26.1.x | 0.28.x | 25 | `fabric-loom` (unobfuscated) |
+| 26.2 | 0.29.x | 25 | `fabric-loom` |
+| 26.3 | 0.30.x | 25 | `fabric-loom` |
+| 26.4 | 0.31.x | 25 | `fabric-loom` |
+
+`:core` is compiled for Java 21 and is identical in every jar. The version-specific code is small and kept
+in a few places:
+
+- `compat/McCompat`: the open screen (`mc.screen` until 26.1, `mc.gui.screen()` from 26.2)
+- `compat/Buttons`: MaLiLib button listener (void listener until 0.30, boolean handler in 0.31)
+- `WidgetRow` / `GuiMainMenu`: MaLiLib 0.31 dropped mouse coordinates from `render` / `drawContents`
+- `GuiImportBrowser`: drag & drop needs MaLiLib 0.29+ (26.2+); older versions use Browse or a pasted path
+
+Drawing goes through MaLiLib's `RenderUtils`, whose signatures are the same on all versions.
+
 ## Module layout
 
 ```
@@ -20,7 +42,7 @@ A ZIP archive (`<name>.umcm`):
 ```
 manifest.json            metadata + entry index (UTF-8 JSON, pretty-printed)
 vanilla/options.json     {"dataVersion": 5136, "options": {"key": "raw value", ...}}
-files/<relative path>    raw bytes of each exported config file, e.g. files/config/litematica.json
+files/<relative path>    raw bytes of each exported config file, e.g. files/config/examplemod.json
 ```
 
 `manifest.json`:
@@ -34,12 +56,12 @@ files/<relative path>    raw bytes of each exported config file, e.g. files/conf
   "generator": {"id": "umcm", "version": "0.1.0"},
   "source": {"minecraftVersion": "26.4", "dataVersion": 5136,
              "loader": {"id": "fabric", "version": "0.20.1"}},
-  "mods": [{"id": "litematica", "version": "0.30.0", "name": "Litematica"}],
+  "mods": [{"id": "examplemod", "version": "1.2.0", "name": "Example Mod"}],
   "entries": [{
-     "id": "file:config/litematica.json",
+     "id": "file:config/examplemod.json",
      "type": "file",
-     "path": "config/litematica.json",
-     "owner": "litematica",
+     "path": "config/examplemod.json",
+     "owner": "examplemod",
      "attribution": "adapter",
      "adapter": "malilib",
      "category": "mod_config",
@@ -153,10 +175,10 @@ read → validate → plan → (user review) → backup → apply → reload/ver
 - **`custom.umcm.configFiles`** in `fabric.mod.json` for zero-code declaration.
 - **`rules.json`** for classification patterns, so most compatibility fixes are a data change, not code.
 
-## GUI (MaLiLib, same toolkit as Litematica/Tweakeroo)
+## GUI (MaLiLib)
 
 - Opened by a configurable MaLiLib hotkey (default `U,C`) and from Mod Menu.
-- **Main menu** (`GuiBase`, Litematica-style button column): Export · Import · Manage Configurations ·
+- **Main menu** (`GuiBase`, MaLiLib-style button columns): Export · Import · Manage Configurations ·
   View Compatibility · Settings.
 - **Export:** name field, category toggles (vanilla / mod configs / optional categories), scrollable list of
   detected entries with owner and attribution, Export button. Writes to `umcm/exports/`, with an "Open folder" button.

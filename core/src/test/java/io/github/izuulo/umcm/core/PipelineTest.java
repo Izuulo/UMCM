@@ -48,7 +48,7 @@ class PipelineTest
 		lastServer:secret.example.net
 		soundCategory_master:0.42
 		key_key.jump:key.keyboard.space
-		key_key.litematica.open:key.keyboard.m
+		key_key.blueprints.open:key.keyboard.m
 		lang:de_de
 		""";
 
@@ -69,11 +69,11 @@ class PipelineTest
 	void setUp() throws Exception
 	{
 		this.a = new TestInstance(Files.createDirectories(this.tmp.resolve("a")))
-			.mod("litematica", "0.30.0").mod("sodium", "0.9.4").mod("sodium-extra", "0.8.3").mod("mousetweaks", "2.29")
+			.mod("blueprints", "0.30.0").mod("sodium", "0.9.4").mod("sodium-extra", "0.8.3").mod("mousetweaks", "2.29")
 			.mod("jei", "26.1").mod("mcto3d", "0.2.1").mod("igcalc", "1.0")
 			.mod(new ModInfo("weirdmod", "1.0", "Weird Mod", List.of(), List.of("weird/settings.yml")))
 			.file("options.txt", OPTIONS_A)
-			.file("config/litematica.json", "{\"Generic\": {\"x\": 1}}")
+			.file("config/blueprints.json", "{\"Generic\": {\"x\": 1}}")
 			.file("config/sodium-options.json", "{\"quality\": {\"weather\": \"FAST\"}}")
 			.file("config/sodium-extra-options.json", "{\"a\": true}")
 			.file("config/sodium-fingerprint.json", "{\"hw\": \"abc\"}")
@@ -88,11 +88,11 @@ class PipelineTest
 			.file("usercache.json", "[]")
 			.file("servers.dat", "nbt");
 		this.b = new TestInstance(Files.createDirectories(this.tmp.resolve("b")))
-			.mod("litematica", "0.30.0").mod("sodium", "0.9.5").mod("mousetweaks", "2.29").mod("jei", "26.1")
+			.mod("blueprints", "0.30.0").mod("sodium", "0.9.5").mod("mousetweaks", "2.29").mod("jei", "26.1")
 			.mod("igcalc", "1.0").mod("extramod", "1.0")
 			.mod(new ModInfo("weirdmod", "1.0", "Weird Mod", List.of(), List.of("weird/settings.yml")))
 			.file("options.txt", OPTIONS_B)
-			.file("config/litematica.json", "{\"Generic\": {\"x\": 0}}")
+			.file("config/blueprints.json", "{\"Generic\": {\"x\": 0}}")
 			.file("config/extramod.toml", "keep = true\n");
 	}
 
@@ -168,12 +168,12 @@ class PipelineTest
 		ImportReport report = umcmB.execute(plan, 10);
 		assertEquals("pending_restart", report.status);
 		// Nothing changed yet: generic configs wait for the next launch
-		assertEquals("{\"Generic\": {\"x\": 0}}", this.b.read("config/litematica.json"));
+		assertEquals("{\"Generic\": {\"x\": 0}}", this.b.read("config/blueprints.json"));
 
 		// --- simulated restart ---
 		PendingApplier.StartupResult sr = PendingApplier.onStartup(this.b.paths());
 		assertTrue(sr.report().isPresent());
-		assertEquals("{\"Generic\": {\"x\": 1}}", this.b.read("config/litematica.json"));
+		assertEquals("{\"Generic\": {\"x\": 1}}", this.b.read("config/blueprints.json"));
 		assertEquals("RMBTweak=1\n", this.b.read("config/MouseTweaks.cfg"));
 		assertEquals("[a]\nb=c\n", this.b.read("config/jei/jei-client.ini"));
 		assertEquals("a=b\n", this.b.read("igcalc_config.properties"));
@@ -190,7 +190,7 @@ class PipelineTest
 		assertEquals("3", opts.get("guiScale"));
 		assertEquals("0.42", opts.get("soundCategory_master"));
 		assertEquals("de_de", opts.get("lang"));
-		assertEquals("key.keyboard.m", opts.get("key_key.litematica.open"));
+		assertEquals("key.keyboard.m", opts.get("key_key.blueprints.open"));
 		assertEquals("false", opts.get("fullscreen"));
 		assertEquals("0", opts.get("overrideWidth"));
 		assertEquals("\"\"", opts.get("soundDevice"));
@@ -199,10 +199,10 @@ class PipelineTest
 
 		// --- after mods started: verification ---
 		this.b.file("config/MouseTweaks.cfg", "RMBTweak=0\n");                   // mod rejected a value
-		this.b.file("config/litematica.json", "{\n  \"Generic\": {\n    \"x\": 1\n  }\n}"); // reformatted only
+		this.b.file("config/blueprints.json", "{\n  \"Generic\": {\n    \"x\": 1\n  }\n}"); // reformatted only
 		ImportReport verified = PendingApplier.verifyAfterStartup(this.b.paths()).orElseThrow();
 		assertEquals("completed", verified.status);
-		assertEquals(Verification.Status.VERIFIED, status(verified, "config/litematica.json"));
+		assertEquals(Verification.Status.VERIFIED, status(verified, "config/blueprints.json"));
 		assertEquals(Verification.Status.ADJUSTED, status(verified, "config/MouseTweaks.cfg"));
 		assertEquals(Verification.Status.VERIFIED, status(verified, "config/jei/jei-client.ini"));
 		assertTrue(PendingApplier.verifyAfterStartup(this.b.paths()).isEmpty(), "verification runs once");

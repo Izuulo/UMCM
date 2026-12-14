@@ -1,0 +1,50 @@
+# Shared and per-version build properties (https://stonecutter.kikugie.dev/wiki/config/properties).
+# Versions verified on 2026-12-14 against Modrinth, masa.dy.fi/maven and maven.fabricmc.net.
+mod.version = "0.1.0-dev"
+deps.fabric_loader = "0.20.1"
+loomx.loom_version = "1.20.2"
+
+["1.21.11"]
+mod.mc_compat = "1.21.11"
+mod.java = "21"
+deps.malilib_mc = "1.21.11"
+deps.malilib = "0.27.21"
+deps.malilib_range = ">=0.27.21- <0.28.0-"
+deps.modmenu = "17.1.0-beta.2"
+deps.fabric_api = "0.141.7+1.21.11"
+
+["26.1.2"]
+mod.mc_compat = ">=26.1 <26.2"
+mod.java = "25"
+deps.malilib_mc = "26.1.2"
+deps.malilib = "0.28.13"
+deps.malilib_range = ">=0.28.13- <0.29.0-"
+deps.modmenu = "18.1.0-beta.2"
+deps.fabric_api = "0.155.5+26.1.2"
+
+["26.2"]
+mod.mc_compat = "~26.2"
+mod.java = "25"
+deps.malilib_mc = "26.2"
+deps.malilib = "0.29.7"
+deps.malilib_range = ">=0.29.7- <0.30.0-"
+deps.modmenu = "20.0.5"
+deps.fabric_api = "0.161.2+26.2"
+
+["26.3"]
+mod.mc_compat = "~26.3"
+mod.java = "25"
+deps.malilib_mc = "26.3"
+deps.malilib = "0.30.3"
+deps.malilib_range = ">=0.30.3- <0.31.0-"
+deps.modmenu = "21.0.3"
+deps.fabric_api = "0.169.4+26.3"
+
+["26.4"]
+mod.mc_compat = "~26.4"
+mod.java = "25"
+deps.malilib_mc = "26.4"
+deps.malilib = "0.31.0"
+deps.malilib_range = ">=0.31.0- <0.32.0-"
+deps.modmenu = "22.0.0-beta.2"
+deps.fabric_api = "0.169.4+26.4"

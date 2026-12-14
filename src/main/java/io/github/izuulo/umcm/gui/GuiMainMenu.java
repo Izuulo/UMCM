@@ -17,8 +17,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Entry screen, laid out like Litematica's main menu: a column of menu buttons on the left and a second
- * column of shortcuts (here: the folders UMCM uses) on the right.
+ * Entry screen in the usual MaLiLib main-menu layout: a column of menu buttons on the left and a second
+ * column of shortcuts (the folders UMCM uses) on the right.
  */
 public class GuiMainMenu extends GuiBase
 {
@@ -78,11 +78,10 @@ public class GuiMainMenu extends GuiBase
 		for (Entry e : Entry.values())
 		{
 			ButtonGeneric b = new ButtonGeneric(x, y, width, 20, StringUtils.translate(e.key), StringUtils.translate(e.key + ".hover"));
-			this.addButton(b, (btn, mouse) -> {
+			io.github.izuulo.umcm.compat.Buttons.add(this, b, () -> {
 				GuiBase gui = e.factory.get();
 				gui.setParent(this);
 				GuiBase.openGui(gui);
-				return true;
 			});
 			y += e == Entry.IMPORT || e == Entry.COMPATIBILITY ? 32 : 22;
 		}
@@ -93,9 +92,8 @@ public class GuiMainMenu extends GuiBase
 		{
 			Path dir = f.dir.apply(this.paths);
 			ButtonGeneric b = new ButtonGeneric(x, y, width2, 20, StringUtils.translate(f.key), dir.toString());
-			this.addButton(b, (btn, mouse) -> {
+			io.github.izuulo.umcm.compat.Buttons.add(this, b, () -> {
 				SystemFiles.openFolder(dir);
-				return true;
 			});
 			y += 22;
 		}
@@ -118,8 +116,21 @@ public class GuiMainMenu extends GuiBase
 		}
 	}
 
+	//? if >=26.4 {
 	@Override
 	protected void drawContents(GuiContext ctx)
+	{
+		this.drawText(ctx);
+	}
+	//?} else {
+	/*@Override
+	protected void drawContents(GuiContext ctx, int mouseX, int mouseY, float partialTicks)
+	{
+		this.drawText(ctx);
+	}
+	*///?}
+
+	private void drawText(GuiContext ctx)
 	{
 		this.drawString(ctx, StringUtils.translate("umcm.gui.label.main_intro"), 12, 28, 0xFFB0B0B0);
 		int y = this.getScreenHeight() - 12 - this.status.size() * 11;

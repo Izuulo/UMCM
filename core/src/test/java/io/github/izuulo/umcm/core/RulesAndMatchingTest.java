@@ -20,7 +20,7 @@ class RulesAndMatchingTest
 	@Test
 	void globs()
 	{
-		assertTrue(Glob.of("config/**/*_dim_*").matches("config/litematica/litematica_New World_dim_minecraft_overworld.json"));
+		assertTrue(Glob.of("config/**/*_dim_*").matches("config/blueprints/blueprints_New World_dim_minecraft_overworld.json"));
 		assertTrue(Glob.of("**/*.key").matches("config/a/b/c.key"));
 		assertTrue(Glob.of("**/*.key").matches("x.key"));
 		assertFalse(Glob.of("config/*.json").matches("config/a/b.json"));
@@ -39,8 +39,8 @@ class RulesAndMatchingTest
 		assertEquals(ExclusionReason.TOO_LARGE, this.rules.classify("config/huge.json", 100L << 20).exclusion());
 		assertEquals(Category.MACHINE_SPECIFIC, this.rules.classify("config/sodium-fingerprint.json", 10).categoryOverride());
 		assertEquals(Category.WORLD_DATA, this.rules.classify("config/jei/world/server/bookmarks.ini", 10).categoryOverride());
-		assertEquals(Category.WORLD_DATA, this.rules.classify("config/litematica/litematica_New World_dim_minecraft_overworld.json", 10).categoryOverride());
-		var plain = this.rules.classify("config/litematica.json", 10);
+		assertEquals(Category.WORLD_DATA, this.rules.classify("config/blueprints/blueprints_New World_dim_minecraft_overworld.json", 10).categoryOverride());
+		var plain = this.rules.classify("config/blueprints.json", 10);
 		assertNull(plain.exclusion());
 		assertNull(plain.categoryOverride());
 		assertNull(this.rules.classify("config/MouseTweaks.cfg", 10).exclusion());
@@ -50,7 +50,7 @@ class RulesAndMatchingTest
 	void matchesModsByWordBoundaries()
 	{
 		ModMatcher m = new ModMatcher(List.of(
-			ModInfo.of("sodium", "1"), ModInfo.of("sodium-extra", "1"), ModInfo.of("litematica", "1"),
+			ModInfo.of("sodium", "1"), ModInfo.of("sodium-extra", "1"), ModInfo.of("blueprints", "1"),
 			ModInfo.of("mousetweaks", "1"), ModInfo.of("distanthorizons", "1"), ModInfo.of("dynamic_fps", "1"),
 			ModInfo.of("xaerominimap", "1"), ModInfo.of("lithium", "1"), ModInfo.of("iris", "1"),
 			new ModInfo("fabric-api", "1", "Fabric API", List.of("fabric"), List.of()),
@@ -58,8 +58,8 @@ class RulesAndMatchingTest
 			ModInfo.of("autoclicker", "1"), ModInfo.of("minecraft", "26.4")));
 		assertEquals("sodium-extra", m.match("sodium-extra-options.json"));
 		assertEquals("sodium", m.match("sodium-options.json"));
-		assertEquals("litematica", m.match("litematica.json"));
-		assertEquals("litematica", m.match("litematica")); // directory
+		assertEquals("blueprints", m.match("blueprints.json"));
+		assertEquals("blueprints", m.match("blueprints")); // directory
 		assertEquals("mousetweaks", m.match("MouseTweaks.cfg"));
 		assertEquals("distanthorizons", m.match("DistantHorizons.toml"));
 		assertEquals("dynamic_fps", m.match("dynamic_fps.json"));
@@ -81,7 +81,7 @@ class RulesAndMatchingTest
 		{
 			assertNotNull(SafePaths.checkRelative(bad), bad);
 		}
-		for (String ok : List.of("config/litematica.json", "options.txt", "config/jei/jei-client.ini", "servers.dat", "igcalc_config.properties"))
+		for (String ok : List.of("config/blueprints.json", "options.txt", "config/jei/jei-client.ini", "servers.dat", "igcalc_config.properties"))
 		{
 			assertNull(SafePaths.checkRelative(ok), ok);
 		}
