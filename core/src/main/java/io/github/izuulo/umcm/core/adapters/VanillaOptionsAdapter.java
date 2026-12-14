@@ -121,6 +121,7 @@ public class VanillaOptionsAdapter implements ConfigAdapter
 		for (var e : options.entrySet())
 		{
 			String key = e.getKey();
+			if (key.equals(OptionsFile.VERSION_KEY)) { continue; }
 			VanillaOptionRules.Transfer t = VanillaOptionRules.transfer(key);
 			if (t == VanillaOptionRules.Transfer.NEVER) { neverSkipped++; continue; }
 			if (t == VanillaOptionRules.Transfer.MACHINE_SPECIFIC && !ctx.options().includeMachineSpecificOptions()) { machineSkipped++; continue; }
@@ -137,6 +138,8 @@ public class VanillaOptionsAdapter implements ConfigAdapter
 			if (this.runtime != null)
 			{
 				selected = new LinkedHashMap<>(this.runtime.upgrade(selected, sourceVersion));
+				// The DataFixer can add or rename keys (e.g. a new hardware option): filter again afterwards.
+				selected.entrySet().removeIf(e -> !this.wanted(e.getKey(), ctx));
 				notes.add("Upgraded from data version " + sourceVersion + " to " + destVersion + " with Minecraft's DataFixer");
 			}
 			else
@@ -157,6 +160,27 @@ public class VanillaOptionsAdapter implements ConfigAdapter
 		merged.putAll(selected);
 		notes.add(selected.size() + " vanilla setting(s) selected");
 		return new PreparedWrite(OptionsFile.serialize(destVersion, merged).getBytes(StandardCharsets.UTF_8), notes, List.copyOf(selected.keySet()));
+	}
+
+	private boolean wanted(String key, PrepareContext ctx)
+	{
+		VanillaOptionRules.Transfer t = VanillaOptionRules.transfer(key);
+		if (t == VanillaOptionRules.Transfer.NEVER) return false;
+		if (t == VanillaOptionRules.Transfer.MACHINE_SPECIFIC && !ctx.options().includeMachineSpecificOptions()) return false;
+		return ctx.options().optionGroups().contains(VanillaOptionRules.group(key));
+	}
+
+	/** {@code "x"} and {@code x} are the same option value (options.txt values are lenient JSON). */
+	static boolean sameValue(String a, String b)
+	{
+		return a.equals(b) || unquote(a).equals(unquote(b));
+	}
+
+	private static String unquote(String v)
+	{
+		String t = v.trim();
+		if (t.length() >= 2 && t.startsWith("\"") && t.endsWith("\"")) return t.substring(1, t.length() - 1).replace("\\\"", "\"");
+		return t;
 	}
 
 	@Override
@@ -180,7 +204,7 @@ public class VanillaOptionsAdapter implements ConfigAdapter
 					out.add(new Verification(op.entryId(), op.path(), e.getKey(), Verification.Status.NOT_RECOGNIZED,
 						"Not recognized by this instance (e.g. keybind of a mod that is not installed, or a removed option)"));
 				}
-				else if (!actual.equals(e.getValue()))
+				else if (!sameValue(actual, e.getValue()))
 				{
 					out.add(new Verification(op.entryId(), op.path(), e.getKey(), Verification.Status.ADJUSTED,
 						"Imported '" + e.getValue() + "' but the game now uses '" + actual + "'"));

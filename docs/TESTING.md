@@ -10,7 +10,9 @@ Two layers, both automated:
 
 ```sh
 ./gradlew :core:test           # engine
-./gradlew runClientGameTest    # real client (opens a game window for ~1-2 minutes)
+./gradlew :26.4:runClientGameTest                 # real client for one version (opens a game window for ~1-2 minutes)
+UMCM_CROSS_IMPORT=/path/to/export.umcm \
+  ./gradlew :26.4:runClientGameTest               # additionally imports an export made by another Minecraft version
 ```
 
 ## PRD Phase 4 scenarios → tests
@@ -38,17 +40,32 @@ Two layers, both automated:
 The file classification and attribution rules are tested against file names observed in real instances
 (`RulesAndMatchingTest`).
 
-## Latest results (2026-12-14, macOS arm64, Java 25)
+## Latest results (2026-12-14, macOS arm64)
 
 - `:core:test`: **23/23 passed**.
-- `runClientGameTest`: **PASS** in the real 26.4 client with MaLiLib 0.31.0:
-  - export → diverge → import: render distance, master volume, jump key and a MaLiLib-managed option (`config/umcm.json`
-    `Generic.exportServerListByDefault`) are asserted on the **live** game/mod objects after import; both report `APPLIED` + verified;
-  - a singleplayer world join/leave (MaLiLib reloads on join and re-saves every config on exit) does not undo the import;
-  - **GUI Scale:** at 1920×1080 with GUI Scale 2, 3 and Auto, every UMCM screen is asserted to use the game's
-    scale factor and to lay itself out for the scaled window size (like every vanilla/MaLiLib screen);
-  - screenshots of all screens: `build/run/clientGameTest/screenshots/` (main menu, export, import browser, preview,
-    compatibility, settings, report, manage, in-world).
+- `runClientGameTest` in the real client, **PASS on every supported version**:
+
+  | Minecraft | MaLiLib | Java | Result |
+  |---|---|---|---|
+  | 1.21.11 | 0.27.21 | 21 bytecode | PASS |
+  | 26.1.2 | 0.28.13 | 25 | PASS |
+  | 26.2 | 0.29.7 | 25 | PASS |
+  | 26.3 | 0.30.3 | 25 | PASS |
+  | 26.4 | 0.31.0 | 25 | PASS |
+
+  Each run covers:
+  - **Live import:** export → diverge → import. Render distance, master volume, jump key and a MaLiLib-managed
+    option (`config/umcm.json` `Generic.exportServerListByDefault`) are asserted on the **live** game/mod objects;
+    both entries report `APPLIED` + verified.
+  - **World join/leave:** MaLiLib reloads on join and re-saves every config on exit; the import survives.
+  - **GUI Scale:** at 1920×1080 with GUI Scale 2, 3 and Auto, every UMCM screen uses the game's scale and lays
+    itself out for the scaled window size.
+  - **Screenshots** of all screens in `versions/<mc>/build/run/clientGameTest/screenshots/`.
+- **Cross-version import (real clients):** an export produced by the 1.21.11 client (data version 4671) was
+  imported into the 26.4 client (5136). It was recognized as older and upgraded through Minecraft's own
+  DataFixer, and render distance, volume and keybind were confirmed on the live 26.4 game. Options that no
+  longer exist in 26.4 (`touchscreen`, `rawMouseInput`) are reported as *not recognized*. This run found and
+  fixed a false "adjusted" report: the DataFixer had introduced a hardware-specific key after filtering.
 
 Known test-environment note: `TestServerConnection.waitForChunksRender()` times out under MoltenVK on macOS,
 so the world step waits a fixed 100 ticks instead.

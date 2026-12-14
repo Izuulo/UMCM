@@ -277,6 +277,8 @@ class SafetyTest
 			Map<String, String> out = new LinkedHashMap<>(options);
 			String old = out.remove("oldKeyName");
 			if (old != null) out.put("newKeyName", old);
+			// Like the real DataFixer: may introduce new keys, including hardware-specific ones.
+			out.put("preferredGraphicsBackend", "default");
 			return out;
 		}
 
@@ -288,6 +290,7 @@ class SafetyTest
 			Map<String, String> m = OptionsFile.parse(Files.readString(this.gameDir.resolve("options.txt")));
 			m.computeIfPresent("renderDistance", (k, v) -> String.valueOf(Math.min(12, Integer.parseInt(v))));
 			m.keySet().removeIf(k -> k.startsWith("key_key.unknownmod"));
+			m.computeIfPresent("lang", (k, v) -> v.replace("\"", "")); // same value, different quoting
 			return m;
 		}
 
@@ -299,7 +302,7 @@ class SafetyTest
 	void liveVanillaImportIsVerifiedAgainstTheGame() throws Exception
 	{
 		TestInstance src = new TestInstance(Files.createDirectories(this.tmp.resolve("s3")))
-			.file("options.txt", "version:5100\nrenderDistance:32\nguiScale:4\nkey_key.unknownmod.x:key.keyboard.k\noldKeyName:7\n");
+			.file("options.txt", "version:5100\nrenderDistance:32\nguiScale:4\nkey_key.unknownmod.x:key.keyboard.k\noldKeyName:7\nlang:\"de_de\"\n");
 		src.dataVersion = 5100;
 		src.minecraftVersion = "26.3";
 		Path f = export(src);
@@ -318,6 +321,7 @@ class SafetyTest
 		assertEquals(5100, rt.upgradedFrom, "DataFixer path used for older exports");
 		Map<String, String> written = OptionsFile.parse(dest.read("options.txt"));
 		assertEquals("7", written.get("newKeyName"));
+		assertNull(written.get("preferredGraphicsBackend"), "hardware-specific key added by the DataFixer is filtered out too");
 		assertEquals("5136", written.get("version"));
 
 		EntryResult vr = report.entries.getFirst();
@@ -325,6 +329,7 @@ class SafetyTest
 		assertTrue(vr.verifications.stream().anyMatch(v -> "renderDistance".equals(v.key()) && v.status() == Verification.Status.ADJUSTED));
 		assertTrue(vr.verifications.stream().anyMatch(v -> "key_key.unknownmod.x".equals(v.key()) && v.status() == Verification.Status.NOT_RECOGNIZED));
 		assertTrue(vr.verifications.stream().noneMatch(v -> "guiScale".equals(v.key())), "guiScale took effect → no complaint");
+		assertTrue(vr.verifications.stream().noneMatch(v -> "lang".equals(v.key())), "quoting differences are not reported as adjustments");
 		assertTrue(report.liveBackupId != null);
 	}
 

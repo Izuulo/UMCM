@@ -242,6 +242,44 @@ public class UmcmClientGameTest implements FabricClientGameTest
 			check(root.getAsJsonObject("Generic").get(tweakKey[0]).getAsBoolean(), MALILIB_FILE + " still true after world exit save");
 			check(mc.options.renderDistance().get() == 10, "renderDistance still 10 after world");
 		});
+
+		// ---- 6. Optional: import an export made by ANOTHER Minecraft version (set UMCM_CROSS_IMPORT=<file>) ----
+		String cross = System.getenv("UMCM_CROSS_IMPORT");
+		if (cross != null && !cross.isBlank())
+		{
+			Path crossFile = Path.of(cross);
+			ctx.runOnClient(mc -> {
+				mc.options.renderDistance().set(5);
+				mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.9);
+				mc.options.save();
+			});
+			ImportReport crossReport = ctx.computeOnClient(mc -> {
+				Umcm umcm = UmcmService.create();
+				ImportPlan plan = umcm.plan(umcm.read(crossFile), ImportOptions.defaults());
+				this.log.add("Cross-version import from Minecraft " + plan.archive().manifest().source().minecraftVersion()
+					+ " (data version " + plan.archive().manifest().source().dataVersion() + "): " + plan.minecraftVersion());
+				check(plan.minecraftVersion() == ImportPlan.VersionRelation.SOURCE_OLDER, "export recognized as coming from an older Minecraft");
+				return umcm.execute(plan, 10);
+			});
+			ctx.waitTicks(5);
+			this.log.add("Cross-version import status: " + crossReport.status + " " + crossReport.counts());
+			for (EntryResult e : crossReport.entries)
+			{
+				e.notes.forEach(n -> this.log.add("  note " + e.path + ": " + n));
+				for (Verification v : e.verifications)
+				{
+					if (v.status() != Verification.Status.VERIFIED) this.log.add("  " + v.status() + " " + e.path + " " + (v.key() == null ? "" : v.key() + " ") + v.message());
+				}
+			}
+			check(entry(crossReport, "options.txt").outcome == Outcome.APPLIED, "older options.txt applied live");
+			check(entry(crossReport, "options.txt").notes.stream().anyMatch(n -> n.contains("DataFixer")), "older options upgraded with the DataFixer");
+			ctx.runOnClient(mc -> {
+				check(mc.options.renderDistance().get() == 10, "cross-version renderDistance = 10 (got " + mc.options.renderDistance().get() + ")");
+				check(Math.abs(mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).get() - 0.5) < 1e-6, "cross-version master volume = 0.5");
+				check(mc.options.keyJump.saveString().equals("key.keyboard.space"), "cross-version jump key = space");
+			});
+			this.log.add("Cross-version import verified on the live game");
+		}
 	}
 
 	private static EntryResult entry(ImportReport r, String path)
